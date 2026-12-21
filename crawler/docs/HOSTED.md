@@ -69,9 +69,10 @@ Supply a valid certificate chain and matching private key as `fullchain.pem` and
 Use the Docker Engine on this dedicated host. Confirm the context before running anything. Use a fresh shell with the same `private` and `BETA_HOST` values as above. The function uses a clean environment because [Compose gives exported shell values precedence](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) over an environment file. These commands assume a system Docker Engine with the Compose v2 plugin.
 
 ```sh
+settings="$private/beta.env"
 beta_compose() {
   env -i HOME="$HOME" PATH="$PATH" docker --host unix:///var/run/docker.sock compose \
-    --env-file "$private/beta.env" -p ryvex-beta -f compose.yaml -f compose.beta.yaml "$@"
+    --env-file "$settings" -p ryvex-beta -f compose.yaml -f compose.beta.yaml "$@"
 }
 beta_compose config --quiet
 beta_compose up --build -d
@@ -83,6 +84,18 @@ env -i HOME="$HOME" PATH="$PATH" DOCKER_HOST=unix:///var/run/docker.sock \
 Wait for the database, web and worker to become healthy and the migration service to finish with code zero. Start the approved proxy before the last check. On a disconnected test host follow the [offline build](STAGING.md) instead. The private proxy variant uses port 8443. The host check reads container settings, confirms private ports, validates restricted roles and checks a worker heartbeat. It sends no invitations.
 
 The three long-running services use [Docker’s unless-stopped policy](https://docs.docker.com/engine/containers/start-containers-automatically/). The migrator runs during deployment. Arrange separate startup for the engine and proxy. Test a reboot and rerun the host check. An unhealthy service still needs investigation. Use `beta_compose down` to stop and retain the database volume. Before upgrading, make an [encrypted backup](RECOVERY.md) and test recovery in isolation. Never serve a restored snapshot until later account deletions and revocations have been reconciled.
+
+### Rehearse the callback before real consent
+
+Run once against the approved proxy after the host check. Use the same environment file as Compose. This command requires only standard-library Python on the host.
+
+```sh
+python3 hosted.py rehearse "$settings" --local-tls 443
+```
+
+For a temporary loopback listener with a test CA, use `--local-tls 8443 --ca-file /absolute/path/to/public-ca.pem`. Connections stay on 127.0.0.1 with the configured hostname for TLS. The command checks signed-out routes and starts one anonymous sign-in. It checks the configured client ID, redirect URI, scope, PKCE challenge and flow cookie. It then sends a cancellation to the local callback without following the external redirect. The callback must clear its temporary cookie and return to sign-in. It must not issue a session.
+
+This check consumes sign-in rate limits and writes temporary login state. An interrupted flow expires after five minutes. Do not use it as a container health check. The report omits cookies and authorization URLs. A pass cannot confirm the secret, identity key or Google's live configuration. Continue with an actual consent and return test.
 
 ## 6. Validate one operator account first
 
@@ -108,6 +121,31 @@ Use a trusted, unrecorded terminal for `invite`. Its output grants one first sig
 Run `beta_operator disable first-tester` and verify an open private page redirects on refresh and fresh sign-in fails. Enable access with `beta_operator enable first-tester` and sign in again. Use [the account guide](BETA.md) for revocation, erasure and handling lost access.
 
 Before inviting a second person, verify the real host, DNS, certificate renewal, direct-peer restrictions, callbacks, throttling, reboot and restore. Give participants a support contact and a backup retention policy. Never email an invitation to an unverified destination or include it in a URL.
+
+## 7. Change a Google client secret on an existing beta
+
+Use this only for an existing deployment. Preserve the original settings and the separately backed-up identity key. Follow [Google’s client secret rotation instructions](https://support.google.com/googleapi/answer/6158849?hl=en) for the **same** web client. Store the replacement client JSON privately with mode 0600 in the protected directory. Confirm the currently selected settings path in the shell function from step 5.
+
+```sh
+previous="$settings"
+candidate="$private/beta-next.env"
+python3 hosted.py rotate "$previous" "$private/replacement.json" "$candidate"
+python3 hosted.py check "$candidate"
+```
+
+Use an unused candidate filename each time. If either command fails, stop before switching. The utility changes only the Google secret, refuses to overwrite files and leaves the running deployment alone. A different client ID, callback or unchanged secret is rejected. Never run `init` for a rotation.
+
+For a planned handover on the same app version, schedule a brief web interruption. Verify the previous image is still the current local beta image. Use the function from step 5 to select the candidate and recreate only web.
+
+```sh
+settings="$candidate"
+beta_compose up -d --no-deps --no-build --pull never --force-recreate web
+beta_compose ps -a
+```
+
+Wait for web health, repeat the host and cancellation checks, then sign in from a fresh browser profile as a previously linked test account. Verify its private mission opens without a new invitation. If this fails and the previous secret is still usable and uncompromised, set `settings="$previous"`, repeat the web recreation and recheck access. Investigate before proceeding.
+
+After success, persist the chosen settings path in the deployment configuration and recovery instructions before the next Compose command in another shell. Update protected backups. Disable the superseded secret in Google and recheck real sign-in before removing the old secret. A suspected leak requires immediate incident handling.
 
 ## Troubleshooting
 

@@ -263,3 +263,52 @@ def test_tls_invitation_stream_and_deletion(beta, scheduler, tmp_path):
                     pytest.fail("No edge rate limit")
 
         asyncio.run(asyncio.wait_for(scenario(), timeout=22))
+
+
+@pytest.mark.skipif(os.getenv("RYVEX_EDGE_TEST") != "1", reason="use verify_postgres.py --staging")
+def test_operator_login_rehearsal(beta, tmp_path):
+    import json
+
+    from sqlalchemy import select
+    from test_beta import CLIENT
+    from test_hosted import TEST_SECRET, command, fake_client
+
+    import hosted
+    from app.db.models import Credential, Identity, LoginFlow
+
+    owner, _, google, app = beta
+    secret_invite = invitation(owner)
+    active, wrong = tmp_path / "beta.env", tmp_path / "other.env"
+    hosted.initialize(HOST, fake_client(tmp_path, client_id=CLIENT), active)
+    hosted.initialize(HOST, fake_client(tmp_path), wrong)
+    listener = {}
+    with local_edge(tmp_path, app, listener) as (_, seen):
+        port = str(listener["port"])
+        flags = ["--local-tls", port, "--ca-file", listener["cert"]]
+        untrusted = command("rehearse", active, "--local-tls", port)
+        assert untrusted.returncode != 0 and "TLS" in untrusted.stderr and not seen
+        success = command("rehearse", active, *flags)
+        assert success.returncode == 0, success.stderr
+        report = json.loads(success.stdout)
+        assert report["callback"] == ORIGIN + "/auth/callback"
+        assert report["cancellation"] == report["authorization_redirect"] == "passed"
+        assert report["google_contacted"] is False
+        assert "Google consent and token exchange" in report["still_required"]
+        mismatch = command("rehearse", wrong, *flags)
+        assert mismatch.returncode != 0 and "client ID differs" in mismatch.stderr
+        assert google.exchanges == google.downloads == 0
+        for run_output in (success, mismatch, untrusted):
+            for sensitive in (
+                secret_invite,
+                CLIENT,
+                TEST_SECRET,
+                "state=",
+                "nonce=",
+                "__Host-",
+                "Traceback",
+            ):
+                assert sensitive not in run_output.stdout + run_output.stderr
+    with owner.sessions() as s:
+        assert not s.scalars(select(LoginFlow)).all()
+        assert s.scalars(select(Identity)).one().subject is None
+        assert s.scalars(select(Credential)).one().kind == "invite"

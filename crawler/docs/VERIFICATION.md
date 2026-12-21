@@ -2,6 +2,14 @@
 
 Tested locally on 20–21 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
 
+## v0.17-rc1 · 21 December 2026
+
+- The [Google secret change](HOSTED.md) used two synthetic credentials for one client. In an isolated PostgreSQL test, a member created a private mission, signed out and signed in through a freshly configured application with no new invitation. The same private mission opened and one linked identity remained.
+- The opt-in callback rehearsal contacted only the local TLS listener. It rejected an untrusted certificate and an unexpected client ID. Successful cancellation left no flow or session, did not consume a pending invitation, and made zero token exchanges or signing-key requests.
+- The disconnected Linux amd64 guest used 2 virtual CPUs, 1,664 MiB RAM, PostgreSQL 16, Docker Engine 29.1.3, Compose 2.40.3 and Nginx 1.24.0. The Python and PostgreSQL base configuration IDs matched the v0.12 list below. The application image built from locked wheels with network access disabled. Its local ID was `sha256:ad2dbf3f2f0e2262487e7b30c7098cc449b6af7389698d2edc08ba8e398fcee9`.
+- The guest ran the Docker acceptance and loopback callback checks before and after the change. Only the web container was recreated. The database and worker retained their container IDs and the pending invitation kept its original handle and expiry. The web container reported the expected synthetic secret without printing its value. On reboot the guest started Docker and Nginx without rerunning Compose up. The candidate secret, invitation and expiry survived and the same host and cancellation checks passed.
+- A real Google web client, external TLS, address restrictions on the intended network, off-host recovery and participant testing remain open. The disconnected VM could exercise local cancellation only. Signed provider responses were simulated in the separate browser and PostgreSQL tests.
+
 ## v0.16 · 21 December 2026
 
 - Prepared a private configuration from a synthetic Google web client using [the host setup utility](HOSTED.md). Checked role credentials, exact redirect, output permissions, existing files, environment precedence, listener restrictions and startup policy. Nginx denied a second loopback address before the application received the request.

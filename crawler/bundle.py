@@ -2,7 +2,7 @@
 
 import argparse
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build import render
 
@@ -21,10 +21,12 @@ FILES = [
     "session.sh",
     "desktop_login.py",
     "verify_postgres.py",
+    "verify_release.py",
     "staging.py",
     "rehearse.py",
     "check_host.py",
     "hosted.py",
+    "signin_check.py",
     "backup_container.py",
     "deploy/staging.nginx.conf",
     "deploy/wheels/README.md",
@@ -68,6 +70,24 @@ def sources():
                 yield path
 
 
+def write_bundle(filename):
+    """Normalize checkout timestamps and file modes for repeatable release archives."""
+    with ZipFile(filename, "x") as archive:
+        for path in sources():
+            if path.resolve() != path:
+                raise ValueError("Symlinks are not supported")
+            name = "Ryvex-Watch/" + path.relative_to(ROOT.parent).as_posix()
+            member = ZipInfo(name)
+            member.create_system = 3
+            mode = (
+                0o100755
+                if name in ("Ryvex-Watch/crawler/start.sh", "Ryvex-Watch/crawler/start-day1.sh")
+                else 0o100644
+            )
+            member.external_attr = mode << 16
+            archive.writestr(member, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path, nargs="?", default=ROOT.parent / "Ryvex-Watch-Local.zip")
@@ -76,11 +96,7 @@ def main():
         parser.error("Choose a new .zip file")
     if (ROOT / "Kestrel.html").read_text(encoding="utf-8") != render():
         parser.error("Kestrel.html is stale. Run python build.py before packaging.")
-    with ZipFile(filename, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
-        for path in sources():
-            if path.resolve() != path:
-                raise ValueError("Symlinks are not supported")
-            archive.write(path, Path("Ryvex-Watch") / path.relative_to(ROOT.parent))
+    write_bundle(filename)
     with ZipFile(filename) as archive:
         if archive.testzip():
             raise RuntimeError("Integrity check failed")

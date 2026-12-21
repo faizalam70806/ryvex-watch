@@ -1,6 +1,6 @@
 # Ryvex Watch
 
-**v0.16** · Python package monitoring for Windows upgrades
+**v0.17-rc1** · Local beta candidate · Python package monitoring for Windows upgrades
 
 Kestrel checks public PyPI file metadata for the packages you need together. Choose a CPython version and a Windows architecture, inspect the evidence for each package, and follow confirmed changes in your inbox. A matching wheel is a reason to try a build. The application never downloads or installs the packages it monitors.
 
@@ -30,6 +30,8 @@ Open [Crawler status](http://127.0.0.1:8180/status) for the worker heartbeat, la
 Download [Recovery Lab](previews/Ryvex-Recovery-Lab.html) and open the HTML file in your browser. It uses dated sample files and simulated worker responses. After the simulated rate limit, choose **Skip 60 s**, then **Retry 1** and **Inspect gap**.
 
 ## Project guides
+
+- [Resume development](DEVELOPMENT_HANDOFF.md) and [changelog](CHANGELOG.md)
 
 - [Usage, architecture and testing](crawler/README.md)
 - [Ask Kestrel and inspect evidence](crawler/docs/QUESTIONS.md)

@@ -90,23 +90,51 @@ def load(path):
     return values
 
 
-def initialize(host, source, dest):
-    nginx_config(host)
-    origin = "https://" + host
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate field in the Google web client file.")
+    return fields
+
+
+def web_client(source, origin):
     try:
-        web = json.loads(read_private(source))["web"]
+        web = json.loads(read_private(source), object_pairs_hook=unique_fields)["web"]
         if web["redirect_uris"] != [origin + CALLBACK]:
             raise ValueError("Use a dedicated client with exactly the planned redirect URI.")
         client, secret = web["client_id"], web["client_secret"]
         if not isinstance(client, str) or not isinstance(secret, str):
             raise TypeError()
-    except (KeyError, TypeError, json.JSONDecodeError):
+    except (KeyError, TypeError, RecursionError, json.JSONDecodeError):
         raise ValueError("Expected a downloaded Google Web application client JSON.") from None
+    return client, secret
+
+
+def save_settings(values, dest):
+    settings = validate(values)
+    write_new(dest, "".join(f"{key}={values[key]}\n" for key in sorted(values)))
+    return settings.origin + CALLBACK
+
+
+def initialize(host, source, dest):
+    nginx_config(host)
+    origin = "https://" + host
+    client, secret = web_client(source, origin)
     values = {key: secrets.token_hex(32) for key in HEX_KEYS}
     values.update(RYVEX_ORIGIN=origin, RYVEX_GOOGLE_CLIENT_ID=client, RYVEX_GOOGLE_CLIENT_SECRET=secret)
-    validate(values)
-    write_new(dest, "".join(f"{key}={values[key]}\n" for key in sorted(values)))
-    return origin + CALLBACK
+    return save_settings(values, dest)
+
+
+def rotate(env, source, dest):
+    """Stage a new Google secret without changing the identity key or any role password."""
+    values = load(env)
+    client, secret = web_client(source, values["RYVEX_ORIGIN"])
+    if client != values["RYVEX_GOOGLE_CLIENT_ID"]:
+        raise ValueError("Use a replacement secret for the same Google web client.")
+    if secret == values["RYVEX_GOOGLE_CLIENT_SECRET"]:
+        raise ValueError("The supplied secret is already configured.")
+    values["RYVEX_GOOGLE_CLIENT_SECRET"] = secret
+    return save_settings(values, dest)
 
 
 def compose_check(path):
@@ -153,7 +181,17 @@ def main():
     init.add_argument("host")
     init.add_argument("client_json", type=Path)
     init.add_argument("output", type=Path)
+    change = commands.add_parser("rotate", help="Stage a replacement secret for the existing client")
+    change.add_argument("env", type=Path)
+    change.add_argument("client_json", type=Path)
+    change.add_argument("output", type=Path)
     commands.add_parser("check").add_argument("env", type=Path)
+    test = commands.add_parser(
+        "rehearse", help="Start and cancel one anonymous login over loopback HTTPS"
+    )
+    test.add_argument("env", type=Path)
+    test.add_argument("--local-tls", type=int, required=True, metavar="PORT")
+    test.add_argument("--ca-file", type=Path)
     edge = commands.add_parser("edge")
     edge.add_argument("host")
     edge.add_argument("output", type=Path)
@@ -168,6 +206,24 @@ def main():
         elif args.action == "init":
             uri = initialize(args.host, args.client_json, args.output)
             print("Created new private beta settings. Preserve the identity key separately.", uri)
+        elif args.action == "rotate":
+            uri = rotate(args.env, args.client_json, args.output)
+            print("Staged a replacement Google secret. The active settings are unchanged.", uri)
+        elif args.action == "rehearse":
+            from signin_check import rehearse
+
+            values = load(args.env)
+            print(
+                json.dumps(
+                    rehearse(
+                        values["RYVEX_ORIGIN"],
+                        values["RYVEX_GOOGLE_CLIENT_ID"],
+                        args.local_tls,
+                        args.ca_file,
+                    ),
+                    indent=2,
+                )
+            )
         elif args.action == "check":
             print("Verified settings and Compose mapping offline.", compose_check(args.env))
         else:

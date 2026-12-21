@@ -44,6 +44,7 @@ class FakeGoogle:
         self.exchanges += 1
         form = parse_qs(request.content.decode())
         assert form["client_id"] == [CLIENT]
+        assert form["client_secret"] == [self.settings.secret]
         assert form["redirect_uri"] == [ORIGIN + CALLBACK]
         assert form["code_verifier"] == [self.verifier]
         assert form["grant_type"] == ["authorization_code"]
@@ -359,5 +360,44 @@ def test_operator_can_replace_a_pending_invitation_during_consent(beta):
             assert (await client.get(await google.begin(client, replacement))).headers[
                 "location"
             ] == "/missions"
+
+    asyncio.run(scenario())
+
+
+def test_rotated_web_client_returns_to_existing_workspace(beta, tmp_path):
+    from test_hosted import HOST, fake_client
+
+    import hosted
+    from app.domain.catalog import DEFAULT
+
+    owner, web, _, _ = beta
+    original, candidate = tmp_path / "original.env", tmp_path / "next.env"
+    hosted.initialize(HOST, fake_client(tmp_path, client_id=CLIENT), original)
+    source = fake_client(tmp_path, client_id=CLIENT, client_secret="second-synthetic-value")
+    hosted.rotate(original, source, candidate)
+
+    def launch(path):
+        google = FakeGoogle()
+        google.settings = hosted.validate(hosted.load(path))
+        google.provider = Provider(google.settings, httpx.MockTransport(google.answer))
+        return google, create_app(web, members=True, provider=google.provider)
+
+    async def scenario():
+        first, old_app = launch(original)
+        async with browser(old_app) as user:
+            url = await first.begin(user, invitation(owner))
+            assert (await user.get(url)).headers["location"] == "/missions"
+            body = {"name": "Rotation check", "target": DEFAULT, "rules": {"numpy": ""}}
+            mission = (await user.post("/v1/missions", json=body)).raise_for_status().json()
+            assert (await user.post("/logout")).status_code == 303
+        second, new_app = launch(candidate)
+        async with browser(new_app) as returning:
+            assert (await returning.get(await second.begin(returning))).headers[
+                "location"
+            ] == "/missions"
+            page = await returning.get("/missions/" + mission["id"])
+            assert page.status_code == 200 and body["name"] in page.text
+        with owner.sessions() as s:
+            assert len(s.scalars(select(Identity)).all()) == 1
 
     asyncio.run(scenario())

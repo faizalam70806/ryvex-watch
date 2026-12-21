@@ -137,14 +137,15 @@ def validate(services):
     )
 
 
-def probe_edge(origin, port, ca_file=None):
-    """Verify the private ingress without resolving or contacting an external host."""
+def loopback_requester(origin, port, ca_file=None):
+    """Pin every connection to loopback and verify the intended SNI. Never follow redirects."""
     hostname = urlsplit(origin).hostname
     require(hostname and origin == "https://" + hostname, "Supply the exact HTTPS origin")
     nginx_config(hostname, tls_port=port)
     context = ssl.create_default_context(cafile=ca_file)
 
-    def get(path, host=hostname):
+    def request(path, host=hostname, *, method="GET", headers=None, data=None):
+        require(path.startswith("/") and not path.startswith("//"), "Expected a local path")
         # SNI and Host are independent. The connection always stays on loopback.
         with (
             socket.create_connection(("127.0.0.1", port), timeout=5) as raw,
@@ -154,7 +155,8 @@ def probe_edge(origin, port, ca_file=None):
             conn.auto_open = 0
             conn.sock = sock
             try:
-                conn.request("GET", path, headers={"Host": host, "Connection": "close"})
+                fields = {**(headers or {}), "Host": host, "Connection": "close"}
+                conn.request(method, path, body=data, headers=fields)
                 with conn.getresponse() as response:
                     body = response.read(65537)
                     require(len(body) <= 65536, "Unexpected edge response size")
@@ -162,6 +164,12 @@ def probe_edge(origin, port, ca_file=None):
             finally:
                 conn.close()
 
+    return request
+
+
+def probe_edge(origin, port, ca_file=None):
+    """Verify the private ingress without resolving or contacting an external host."""
+    get = loopback_requester(origin, port, ca_file)
     status, _, body = get("/health")
     require(status == 200 and json.loads(body).get("database") == "online", "TLS health check failed")
     status, headers, body = get("/login")

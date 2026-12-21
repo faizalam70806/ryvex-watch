@@ -44,6 +44,8 @@ On the **Compare targets** page, **Offline report** downloads an HTML file that 
 
 ## Engineering
 
+Run `python verify_release.py` from an activated development environment to build a disposable ZIP, check its contents and relative documentation links, rebuild the demo, migrate an empty SQLite database and run the portable tests. For the full [staging check](docs/STAGING.md), use `python verify_release.py --staging --browser /absolute/path/to/chromium`. Add `--archive /absolute/path/to/release.zip` to check an existing ZIP against this checkout.
+
 v0.14 batches confirmed changes and inbox delivery within the existing worker transaction. See [the measurements and limitations](docs/VERIFICATION.md). Run `python verify_postgres.py --scale` to repeat the smaller synthetic regression tests.
 
 Run `python staging.py check` for the Compose merge and configuration checks without starting containers. Use `python verify_postgres.py --staging` for the full private rehearsal. Add `--browser /absolute/path/to/chromium` with Playwright for a three-profile beta test. Run `python check_host.py "$RYVEX_ORIGIN"` on a running Docker host. See [Staging](docs/STAGING.md) for dependencies and [Recovery](docs/RECOVERY.md) for encrypted backup handling.

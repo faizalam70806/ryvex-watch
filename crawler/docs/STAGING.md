@@ -1,4 +1,4 @@
-# Private staging rehearsal · v0.16
+# Private staging rehearsal · v0.17 development
 
 Run these checks before asking a tester to sign in. They use generated configuration, synthetic participants and short-lived local services. The default SQLite operator service on port 8180 is outside this environment.
 
@@ -26,6 +26,19 @@ The HTTPS test serves the actual beta routes behind Nginx with an ephemeral cert
 The tests do not start a Docker engine, contact a real identity provider, change the OS trust store, register a domain or send invitations. The configuration check alone cannot prove that Docker can build the image or start the application.
 
 For a future dedicated server, see [Google setup and the restricted host renderer](HOSTED.md).
+
+## Clean release check
+
+With the prerequisites above and the optional browser package below, run these commands from `crawler/`. Choose a new filename for the ZIP.
+
+```sh
+python bundle.py ../Ryvex-Watch-v0.17-rc1.zip
+python verify_release.py --archive ../Ryvex-Watch-v0.17-rc1.zip --staging --browser /usr/bin/brave-browser
+```
+
+Without `--archive`, the verifier builds a temporary candidate. It compares all member names and bytes with the local distribution manifest, rejects extra and duplicate entries, and checks relative Markdown file links. It copies the matching bytes to a temporary directory and tests there. It clears inherited Ryvex, PostgreSQL, pytest and Alembic overrides for child processes. Use a clean virtual environment and trusted checkout. The ZIP contains the application distribution. Root planning and handoff documents stay in Git.
+
+The first run checks the standalone demo, a new SQLite installation and the portable tests. The staging flag adds a disposable PostgreSQL run followed by a separate synthetic scale run. The browser option enables the browser tests. A successful comparison says the ZIP matches the local inputs. For independent confirmation, rebuild on the same Python and compression toolchain in a fresh clone and compare SHA-256 values. ZIP member times and modes are normalized.
 
 ## Private Nginx prefix
 

@@ -150,3 +150,57 @@ def test_deployment_sibling_and_source_distribution(tmp_path, monkeypatch):
     (tmp_path / "pypi-sample.csv").touch()
     with pytest.raises(ValueError, match="checkout"):
         hosted.private_path(private / "beta.env")
+
+
+def test_rotate_only_the_google_secret(tmp_path):
+    source = fake_client(tmp_path)
+    active, candidate = tmp_path / "beta.env", tmp_path / "candidate.env"
+    hosted.initialize(HOST, source, active)
+    original = active.read_bytes()
+    current = hosted.load(active)
+    replacement = "rehearsal-only-secret"
+    fake_client(tmp_path, client_secret=replacement)
+    call = command("rotate", active, source, candidate)
+    assert call.returncode == 0 and URI in call.stdout
+    assert hosted.load(candidate) == current | {"RYVEX_GOOGLE_CLIENT_SECRET": replacement}
+    assert candidate.stat().st_mode & 0o777 == 0o600
+    first = candidate.read_bytes()
+    for path in (active, candidate):
+        refusal = command("rotate", active, source, path)
+        assert refusal.returncode != 0 and "exists" in refusal.stderr
+    assert active.read_bytes() == original and candidate.read_bytes() == first
+    for value in [replacement, *current.values()]:
+        if value != current["RYVEX_ORIGIN"]:
+            assert value not in call.stdout + call.stderr + refusal.stderr
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {},
+        {
+            "client_id": "another-client.apps.googleusercontent.com",
+            "client_secret": "changed-synthetic-value",
+        },
+        {"redirect_uris": [URI + "/"], "client_secret": "changed-synthetic-value"},
+        {"client_secret": "short"},
+        {"client_secret": "unsafe-value\nPGHOST=test"},
+    ],
+)
+def test_refuse_unsafe_rotations(tmp_path, changes):
+    active, candidate = tmp_path / "beta.env", tmp_path / "candidate.env"
+    hosted.initialize(HOST, fake_client(tmp_path), active)
+    original = active.read_bytes()
+    call = command("rotate", active, fake_client(tmp_path, **changes), candidate)
+    assert call.returncode != 0 and not candidate.exists() and original == active.read_bytes()
+    assert TEST_SECRET not in call.stderr and "changed-synthetic-value" not in call.stderr
+
+
+def test_duplicate_google_fields_are_rejected(tmp_path):
+    source = fake_client(tmp_path)
+    source.write_text(
+        source.read_text().replace('"web": {', '"web": {"client_secret":"another-value",')
+    )
+    result = command("init", HOST, source, tmp_path / "test.env")
+    assert result.returncode != 0 and "Duplicate" in result.stderr
+    assert TEST_SECRET not in result.stderr and "another-value" not in result.stderr

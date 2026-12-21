@@ -1,4 +1,4 @@
-# Private staging rehearsal · v0.13
+# Private staging rehearsal · v0.16
 
 Run these checks before asking a tester to sign in. They use generated configuration, synthetic participants and short-lived local services. The default SQLite operator service on port 8180 is outside this environment.
 
@@ -21,9 +21,11 @@ The first command asks [Docker Compose to resolve both configurations](https://d
 
 The second command runs the configuration check and the entire test suite, including two integrations enabled by the staging flag. PostgreSQL listens on a private Unix socket. The initial database requires SCRAM passwords for each of the three application roles. A deliberately mismatched password is rejected before the migrations and role checks. Per-test databases still use local trust inside the private temporary directory. Use a personal OS account.
 
-The HTTPS test serves the actual beta routes behind Nginx with an ephemeral certificate, on two random loopback ports. The client trusts only that certificate for the request. Traffic stays local even though it uses a reserved example hostname. A simulated Google provider signs test tokens. The worker receives synthetic package metadata. Tests cover browser binding, proxy header filtering, host and origin checks, body size, sign-in throttling, live event delivery, ending another session and account removal. The separate [encrypted recovery test](RECOVERY.md) uses a disposable age identity.
+The HTTPS test serves the actual beta routes behind Nginx with an ephemeral certificate, on two random loopback ports. The client trusts only that certificate for the request. Traffic stays local even though it uses a reserved example hostname. A simulated Google provider signs test tokens. The worker receives synthetic package metadata. The test substitutes temporary loopback listeners when validating the dedicated host configuration. It confirms a disallowed local peer receives 403 without reaching the application even with a forwarded address. Tests cover browser binding, proxy header filtering, host and origin checks, body size, sign-in throttling, live event delivery, ending another session and account removal. The separate [encrypted recovery test](RECOVERY.md) uses a disposable age identity.
 
 The tests do not start a Docker engine, contact a real identity provider, change the OS trust store, register a domain or send invitations. The configuration check alone cannot prove that Docker can build the image or start the application.
+
+For a future dedicated server, see [Google setup and the restricted host renderer](HOSTED.md).
 
 ## Private Nginx prefix
 
@@ -76,7 +78,7 @@ Install the optional Python package playwright==1.66.1 in the development enviro
 python verify_postgres.py --staging --browser /usr/bin/brave-browser
 ```
 
-The runner starts fresh isolated browser contexts at widths of 1360, 365 and 768 pixels. Test hostname resolution redirects the beta origin to local Nginx and blocks other names. The browser trusts the ephemeral test certificate key during the run. A fresh tab in the same profile simulates the provider return using the signed local test provider. It exercises a genuine login form submission and cookie binding. Real Google consent is still a separate test.
+The runner starts fresh isolated browser contexts at widths of 1360, 365 and 768 pixels. Test hostname resolution redirects the beta origin to local Nginx and blocks other names. The browser trusts the ephemeral test certificate key during the run. A Chromium test session intercepts only the authorization redirect and returns a synthetic response to the same tab. The app exchanges the simulated code against a local, signed provider fixture. The mobile account scenario checks cancellation and retry, rejected invite reuse, returning with a blank invitation, sign-out and disabled access. It exercises a genuine login form submission and cookie binding. Real Google consent is still a separate test.
 
 The creator saves a private watch and submits a copy. The operator approves it through the domain service. The subscriber follows it and records a decision after a synthetic late wheel upload. The third profile must get a 404 for the private URL and no inbox entry. The test checks that a repeated completion does not duplicate the alert, and that withdrawal removes the public title from the subscriber's inbox. Selected screens are checked for horizontal overflow. This is an automated browser scenario with simulated time and source data. It is excluded from pilot metrics.
 

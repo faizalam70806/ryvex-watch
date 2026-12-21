@@ -2,6 +2,14 @@
 
 Tested locally on 20–21 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
 
+## v0.16 · 21 December 2026
+
+- Prepared a private configuration from a synthetic Google web client using [the host setup utility](HOSTED.md). Checked role credentials, exact redirect, output permissions, existing files, environment precedence, listener restrictions and startup policy. Nginx denied a second loopback address before the application received the request.
+- Ran first sign-in, cancellation, retry, sign-out, returning sign-in and denied access in a Chromium tab against the local provider. Simultaneous first sign-ins claimed a single invitation once. One provider subject could claim only one of two invitations. Replacing an invite during consent invalidated the older flow. The enrollment command queried synthetic identities only.
+- Built the final application image offline in a disposable Linux amd64 VM with two virtual CPUs, 1,664 MiB of RAM and no external network adapter. Docker Engine 29.1.3 used Compose 2.40.3, the locked wheels and the same two image IDs recorded under v0.12. The local application image ID was `sha256:7f80f8d50c59279bca2f7c6391194380d874dfd3d28f0e37271b16ea307367a5`.
+- The first boot and a second boot of the same virtual disk passed Docker and loopback HTTPS checks. On the second boot the guest launched Docker and the proxy without calling Compose up. The web, worker and database reached healthy, the migrator stayed exited with status 0, and the one pending invitation remained. Only 127.0.0.1 port 8182 was published by Docker.
+- The VM used a temporary certificate and synthetic credentials. The browser suite used separate native test processes. Public DNS and TLS, real Google consent, off-host restore and participant acceptance still need verification. This test does not establish production capacity.
+
 ## v0.15 · 21 December 2026
 
 - A disposable desktop configuration passed enable, repeat enable, status, disable and conflict tests. The Linux desktop entry validator accepted the file. GLib invoked a harmless fixture from paths containing spaces, Unicode and shell metacharacters. No real login setting was changed. An actual logout and login remains untested.

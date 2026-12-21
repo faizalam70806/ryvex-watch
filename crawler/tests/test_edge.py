@@ -102,8 +102,15 @@ def local_edge(tmp_path, app, listener=None):
         probe.bind((LOCAL, 0))
         port = probe.getsockname()[1]
         config = nginx_config(HOST, port, upstream.getsockname()[1])
+        # nginx -t may bind both sockets. Substitute only loopback addresses and a high port.
+        external = nginx_config(HOST, 443, bind="192.0.2.10", testers=["198.51.100.42"])
+        external = external.replace("192.0.2.10:443 ", f"127.0.0.2:{port} ").replace(
+            "127.0.0.1:443 ", f"127.0.0.1:{port} "
+        )
+        (tmp_path / "restricted.conf").write_text(external)
         (tmp_path / "nginx.conf").write_text(config)
         command = ["nginx", "-e", "stderr", "-p", str(tmp_path) + "/", "-c", "nginx.conf"]
+        subprocess.run([*command[:-1], "restricted.conf", "-t"], check=True)
         subprocess.run([*command, "-t"], check=True)
         seen = []
 
@@ -179,6 +186,20 @@ def test_tls_invitation_stream_and_deletion(beta, scheduler, tmp_path):
     invite = invitation(owner)
     listener = {}
     with local_edge(tmp_path, app, listener) as (browser, seen):
+        # A second loopback peer is outside the allowlist, even when it supplies
+        # the address of an allowed peer in an HTTP header.
+        with socket.create_connection(
+            (LOCAL, listener["port"]), timeout=5, source_address=("127.0.0.2", 0)
+        ) as raw:
+            tls = ssl.create_default_context(cafile=listener["cert"])
+            with tls.wrap_socket(raw, server_hostname=HOST) as connection:
+                connection.sendall(
+                    f"GET /login HTTP/1.1\r\nHost: {HOST}\r\nX-Forwarded-For: {LOCAL}\r\n"
+                    "Connection: close\r\n\r\n".encode()
+                )
+                with connection.makefile("rb") as reply:
+                    assert reply.readline().split()[1] == b"403"
+        assert seen == []
         probe_edge(ORIGIN, listener["port"], listener["cert"])
         with pytest.raises(ssl.SSLCertVerificationError):
             probe_edge(ORIGIN, listener["port"])

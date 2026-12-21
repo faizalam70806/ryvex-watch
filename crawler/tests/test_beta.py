@@ -312,3 +312,52 @@ def test_cancelled_and_superseded_login(beta):
             assert (await a.get(await google.begin(a, invite))).headers["location"] == "/missions"
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("same_invitation", [True, False])
+def test_simultaneous_first_sign_ins(beta, same_invitation):
+    """Two processes share a database and identity key with independent browser flows."""
+    owner, web, first, app = beta
+    second = FakeGoogle()
+    second.provider.settings = first.settings
+    other = create_app(web, members=True, provider=second.provider)
+    invite = invitation(owner, "early")
+    if same_invitation:
+        second.claims = {"sub": "another-synthetic-member"}
+        other_invite = invite
+    else:
+        other_invite = invitation(owner, "later")
+
+    async def scenario():
+        async with browser(app) as a, browser(other) as b:
+            one, two = await asyncio.gather(first.begin(a, invite), second.begin(b, other_invite))
+            responses = await asyncio.gather(a.get(one), b.get(two))
+            assert sorted(r.headers["location"] for r in responses) == ["/login?retry=1", "/missions"]
+            assert sorted(SESSION in c.cookies for c in (a, b)) == [False, True]
+            private = await asyncio.gather(a.get("/v1/missions"), b.get("/v1/missions"))
+            assert sorted(r.status_code for r in private) == [200, 401]
+
+    asyncio.run(scenario())
+    with owner.sessions() as s:
+        linked = s.scalars(select(Identity).where(Identity.subject.is_not(None))).one()
+        assert s.scalars(select(Credential).filter_by(kind="beta")).one().workspace == linked.workspace
+        remaining = s.scalars(select(Credential).filter_by(kind="invite")).all()
+        assert len(remaining) == int(not same_invitation)
+        assert all(c.workspace != linked.workspace for c in remaining)
+
+
+def test_operator_can_replace_a_pending_invitation_during_consent(beta):
+    owner, _, google, app = beta
+    old = invitation(owner)
+
+    async def scenario():
+        async with browser(app) as client:
+            callback = await google.begin(client, old)
+            replacement = invitation(owner)
+            assert (await client.get(callback)).headers["location"] == "/login?retry=1"
+            assert SESSION not in client.cookies
+            assert (await client.get(await google.begin(client, replacement))).headers[
+                "location"
+            ] == "/missions"
+
+    asyncio.run(scenario())

@@ -35,3 +35,8 @@ __pycache__/
 *.pyc
 .DS_Store
 /previews/status-v*
+
+# Keep private beta inputs outside source control
+client_secret*.json
+*.env
+*.p12

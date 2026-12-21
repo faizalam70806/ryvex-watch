@@ -2,6 +2,8 @@
 
 This is a staging path. The normal launcher still starts your private single-operator SQLite workspace. The local pilot still accepts operator codes. Only the separate beta factory accepts Google sign-in. No public server, domain, credentials or real invitations ship with this project.
 
+For a new installation, start with [the Google setup and operator guide](HOSTED.md). It covers private settings, a restricted listener, safe Compose invocation and enrollment reports. The commands below assume you already supplied the correct environment.
+
 ## Try the account controls locally
 
 Activate the environment as described in [operations](OPERATIONS.md). Run `python -m app --members --port 8181`. In a second terminal with the same environment, run `python -m app.pilot code lab-lead`. Open [the pilot sign-in](http://127.0.0.1:8181/login) and paste the code privately. Use the account icon in the header or open [My account](http://127.0.0.1:8181/account). A second browser profile with a fresh code for the same handle lets you exercise **Sign out other sessions**.

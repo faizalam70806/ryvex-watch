@@ -15,3 +15,8 @@ var/
 *.log
 
 deploy/wheels/*.whl
+
+# Keep private beta inputs outside source control
+client_secret*.json
+*.env
+*.p12

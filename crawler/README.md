@@ -53,6 +53,7 @@ For an isolated beta rehearsal, follow [the offline Docker build and loopback HT
 On a development machine with PostgreSQL 16 binaries on PATH and development dependencies installed, run `python verify_postgres.py`. Use `--restore` for only the disposable recovery exercise or `--scale` for the simulated scheduling workloads. No cloud services or real sign-in credentials are needed.
 
 - [Measure confirmed decisions and understand the pilot thresholds](docs/VALIDATION.md)
+- [Prepare a beta host, configure Google and check invitations](docs/HOSTED.md)
 - [Accounts, session controls and separate Google sign-in staging](docs/BETA.md)
 - [Optional multi-user pilot, review queue, follows and operator controls](docs/PILOT.md)
 - [PostgreSQL web role, migrations and disposable access tests](docs/POSTGRES.md)

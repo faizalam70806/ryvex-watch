@@ -23,8 +23,25 @@
 {% endfor %}</section><p id="no-hits" hidden>No missions match this filter.</p>
 {% elif archived %}<div class="empty"><h2>No archived missions</h2><p>Archive a mission to stop its checks and keep its history.</p></div>
 {% else %}
+{% if members %}
+<div class="empty with-web starter">
+<div><h2>What are you upgrading?</h2>
+<p>Pick a Python stack. Review the packages and Windows target before starting your private watch.</p>
+<form method="get" action="/missions/new">
+<label for="stack">Starter watchlist</label>
+<select name="project" id="stack">
+<option value="numpy,pandas,duckdb,pyarrow">Data analysis</option>
+<option value="fastapi,uvicorn,pydantic-core,orjson">Web API</option>
+<option value="numpy,scipy,scikit-learn,matplotlib">Machine learning</option>
+</select>
+<div class="actions"><button type="submit" class="cta">Review packages →</button>
+<a href="/discover">Browse shared watches</a></div>
+</form></div>
+<img src="/static/kestrel.svg" alt=""></div>
+{% else %}
 <div class="empty with-web"><div><h2>Give Kestrel a watchlist.</h2><p>Choose the packages blocking an upgrade. While your worker runs, it keeps checking even after you close this tab.</p>
 <a class="cta" href="/missions/new?project=numpy,pandas,duckdb,pyarrow">Start with four data packages →</a></div>
 <img src="/static/kestrel.svg" alt=""></div>
+{% endif %}
 {% endif %}
 {% endblock %}

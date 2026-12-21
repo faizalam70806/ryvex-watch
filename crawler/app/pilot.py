@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.db.models import Erasure, Identity, Member, Publication
 from app.db.session import Store
-from app.domain import outcomes, trust
+from app.domain import enrollment, outcomes, trust
 from app.domain.community import decide, withdraw
 from app.domain.members import issue, revoke
 from app.domain.missions import Conflict
@@ -19,6 +19,12 @@ def main():
     actions = parser.add_subparsers(dest="action", required=True)
     for command in ("code", "invite", "disable", "enable", "revoke", "verify", "unverify"):
         actions.add_parser(command).add_argument("handle")
+    report = actions.add_parser("enrollment", help="Read beta invitation and account states")
+    view = report.add_mutually_exclusive_group()
+    view.add_argument("--handle", help="Inspect one private handle")
+    view.add_argument(
+        "--unclaimed", action="store_true", help="List handles with no live invitation or provider link"
+    )
     actions.add_parser("pending")
     actions.add_parser("impact")
     actions.add_parser("responses")
@@ -29,6 +35,13 @@ def main():
     now = time.time()
     output = None
     try:
+        if args.action == "enrollment":
+            if db.sqlite:
+                raise ValueError("Select the dedicated beta PostgreSQL database")
+            with db.sessions() as s:
+                result = enrollment.snapshot(s, now, handle=args.handle, unclaimed=args.unclaimed)
+            print(json.dumps(result, indent=2))
+            return
         with db.write() as s:
             if args.action == "code":
                 output = "One use within 15 minutes. Keep private.\n" + issue(s, args.handle, now)

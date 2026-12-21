@@ -24,6 +24,7 @@ FILES = [
     "staging.py",
     "rehearse.py",
     "check_host.py",
+    "hosted.py",
     "backup_container.py",
     "deploy/staging.nginx.conf",
     "deploy/wheels/README.md",

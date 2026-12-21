@@ -146,3 +146,18 @@ main,footer{width:min(1100px,90%);margin:0 auto}main{flex:1;padding:clamp(26px,5
 #status-warning{margin:0 0 18px}
 #status-data[data-stale] .service-health h2{color:var(--amber)}
 .queue-row strong{overflow-wrap:anywhere}
+
+/* An unsaved, editable starting point for the member workspace. */
+.starter>div{min-width:0}
+.starter form{max-width:430px}
+.starter label{display:block;font-size:14px;margin-bottom:6px}
+.starter select{width:100%;min-height:44px;cursor:pointer}
+.starter .actions{margin-top:16px;gap:12px 20px;flex-wrap:wrap;font-size:14px}
+.starter .actions a{display:inline-flex;align-items:center;min-height:40px}
+@media(max-width:650px){
+  .empty.starter>img{width:min(52%,160px)}
+  .empty.starter h2{font-size:26px}
+  .empty.starter p{margin-bottom:16px}
+  .starter .actions{gap:4px;flex-direction:column;align-items:stretch;text-align:center}
+  .starter .actions a{justify-content:center}
+}

@@ -1,11 +1,15 @@
 # Explicit override. Always use a distinct Compose project (-p ryvex-beta).
 # Only the local TLS reverse proxy should reach the loopback listener.
 services:
+  db:
+    restart: unless-stopped
   migrate:
     image: ryvex-watch:beta
   worker:
+    restart: unless-stopped
     image: ryvex-watch:beta
   web:
+    restart: unless-stopped
     image: ryvex-watch:beta
     environment:
       RYVEX_ORIGIN: ${RYVEX_ORIGIN:?Set the exact HTTPS origin}

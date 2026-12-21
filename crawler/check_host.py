@@ -20,6 +20,7 @@ FIELDS = {
     "service": 'index .Config.Labels "com.docker.compose.service"',
     "oneoff": 'index .Config.Labels "com.docker.compose.oneoff"',
     "status": ".State.Status",
+    "restart": ".HostConfig.RestartPolicy.Name",
     "exit": ".State.ExitCode",
     "image": ".Image",
     "user": ".Config.User",
@@ -96,6 +97,8 @@ def validate(services):
         for field in ("ports", "bindings"):
             actual = {k: v for k, v in (row[field] or {}).items() if v is not None}
             require(actual == expected, f"Unexpected {field} on {name}")
+        expected_restart = "no" if name == "migrate" else "unless-stopped"
+        require(row["restart"] == expected_restart, f"Unexpected restart policy for {name}")
         if name == "migrate":
             require(row["status"] == "exited" and row["exit"] == 0, "Migration incomplete")
         else:
@@ -111,7 +114,7 @@ def validate(services):
             and row["user"] == "10001:10001"
             and "ALL" in (row["drop"] or [])
             and any(
-                opt in ("no-new-privileges", "no-new-privileges:true")
+                opt in ("no-new-privileges", "no-new-privileges:true", "no-new-privileges=true")
                 for opt in (row["security"] or [])
             ),
             f"Unexpected {name} image or permissions",

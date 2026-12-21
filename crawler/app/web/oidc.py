@@ -3,12 +3,10 @@
 import base64
 import hashlib
 import hmac
-import os
 import re
 import secrets
 import threading
 import time
-from dataclasses import dataclass, field
 from urllib.parse import urlencode
 
 import httpx
@@ -17,47 +15,20 @@ from fastapi import Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import text
 
+from app.beta_settings import CALLBACK, Settings
 from app.domain import members
 
 AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
 KEYS = "https://www.googleapis.com/oauth2/v3/certs"
 ISSUER = "https://accounts.google.com"
-CALLBACK = "/auth/callback"
 FLOW = "__Host-ryvex-flow"
 SESSION = "__Host-ryvex"
 COOKIE = {"secure": True, "httponly": True, "samesite": "lax", "path": "/"}
 
 
-@dataclass(frozen=True)
-class Settings:
-    origin: str
-    client: str
-    secret: str = field(repr=False)
-    binding_key: str = field(repr=False)
-
-    def __post_init__(self):
-        if not re.fullmatch(
-            r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", self.origin
-        ):
-            raise ValueError("RYVEX_ORIGIN must be an exact lowercase HTTPS origin without a path")
-        if not re.fullmatch(r"[A-Za-z0-9-]{6,200}\.apps\.googleusercontent\.com", self.client):
-            raise ValueError("Configure a Google web client ID")
-        if not self.secret.strip() or not re.fullmatch(r"[0-9a-f]{64}", self.binding_key):
-            raise ValueError("Configure a client secret and a stable 32-byte hex identity key")
-
-    @classmethod
-    def environment(cls):
-        return cls(
-            *(
-                os.getenv("RYVEX_" + key, "")
-                for key in ("ORIGIN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "IDENTITY_KEY")
-            )
-        )
-
-
 class Provider:
-    def __init__(self, settings, transport=None):
+    def __init__(self, settings: Settings, transport=None):
         self.settings = settings
         self.transport = transport
         self.lock = threading.Lock()

@@ -4,16 +4,16 @@ import base64
 import hashlib
 import os
 import time
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from conftest import result
 from sqlalchemy import select
-from test_beta import AUTH, CALLBACK, FLOW, ORIGIN, invitation
+from test_beta import AUTH, CALLBACK, FLOW, ORIGIN, SESSION, invitation
 from test_edge import HOST, local_edge
 
-from app.db.models import Notice, Publication
-from app.domain import community
+from app.db.models import Identity, Member, Notice, Publication
+from app.domain import community, members
 from app.jobs.worker import claim, finish
 from app.sources.pypi import SourceError
 
@@ -26,35 +26,111 @@ def sign_in(browser, store, google, handle, width):
     ctx = browser.new_context(viewport={"width": width, "height": 844}, service_workers="block")
     page = ctx.new_page()
     page.set_default_timeout(6000)
+    authorize(page, google, handle, invitation(store, handle))
+    return page
+
+
+def authorize(page, google, handle, invite="", *, cancel=False, denied=False):
     page.goto(ORIGIN + "/login")
-    assert page.locator("input[name=invitation]").count() == 1
-    page.locator("input[name=invitation]").fill(invitation(store, handle))
-    # Keep the authorization redirect inside the test. The web server still generates
-    # its real redirect. No Google page is loaded and no real accounts are involved.
+    page.locator("input[name=invitation]").fill(invite)
+
+    # Intercept the second hop of the browser's redirect chain. Playwright
+    # page.route only handles its initial request, which belongs to Ryvex.
+    session = page.context.new_cdp_session(page)
+    session.send("Fetch.enable", {"patterns": [{"urlPattern": AUTH + "?*"}]})
+
+    def consent(event):
+        request = event["request"]
+        assert request["method"] == "GET"
+        assert not any(name.lower() == "cookie" for name in request["headers"])
+        query = parse_qs(urlsplit(request["url"]).query)
+        assert query["redirect_uri"] == [ORIGIN + CALLBACK]
+        assert query["scope"] == ["openid"]
+        assert not invite or invite not in request["url"]
+        flow = next(c for c in page.context.cookies(ORIGIN) if c["name"] == FLOW)
+        assert flow["secure"] and flow["httpOnly"] and flow["sameSite"] == "Lax"
+        google.verifier = flow["value"]
+        google.nonce = query["nonce"][0]
+        google.claims = {"sub": "synthetic-" + handle}
+        reply = {"error": "access_denied"} if cancel else {"code": "example"}
+        uri = ORIGIN + CALLBACK + "?" + urlencode({**reply, "state": query["state"][0]})
+        session.send(
+            "Fetch.fulfillRequest",
+            {
+                "requestId": event["requestId"],
+                "responseCode": 302,
+                "responseHeaders": [
+                    {"name": "Location", "value": uri},
+                    {"name": "Cache-Control", "value": "no-store"},
+                ],
+            },
+        )
+
+    # The test browser has no external DNS. Only the simulated provider responds.
+    session.once("Fetch.requestPaused", consent)
     with page.expect_response(ORIGIN + "/auth/start") as response:
         page.locator(".google-signin").click(no_wait_after=True)
-    assert response.value.status == 303, (
-        response.value.status,
-        response.value.request.header_value("origin"),
-    )
-    redirect = response.value.headers["location"]
-    assert redirect.startswith(AUTH + "?")
-    query = parse_qs(urlsplit(redirect).query)
-    assert query["redirect_uri"] == [ORIGIN + CALLBACK]
-    # Use a fresh tab in the same profile for the simulated return. The
-    # deliberately unresolvable provider redirect cannot race the callback.
-    page.close()
-    page = ctx.new_page()
+    assert response.value.status == 303
+    assert response.value.headers["location"].startswith(AUTH + "?")
+    failed = cancel or denied
+    page.wait_for_url(ORIGIN + ("/login?retry=1" if failed else "/missions"))
+    session.detach()
+    cookies = {c["name"] for c in page.context.cookies(ORIGIN)}
+    assert FLOW not in cookies and (SESSION in cookies) == (not failed)
+    if failed:
+        page.get_by_role("alert").wait_for()
+        assert not page.locator("input[name=invitation]").input_value()
+
+
+def membership(browser, owner, google, scheduler):
+    handle = "returning"
+    page = browser.new_page(viewport={"width": 375, "height": 820}, service_workers="block")
     page.set_default_timeout(6000)
-    flow = next(c for c in ctx.cookies(ORIGIN) if c["name"] == FLOW)
-    assert flow["secure"] and flow["httpOnly"] and flow["sameSite"] == "Lax"
-    google.verifier = flow["value"]
-    google.nonce = query["nonce"][0]
-    google.claims = {"sub": "synthetic-" + handle}
-    page.goto(ORIGIN + CALLBACK + "?code=example&state=" + query["state"][0])
-    page.wait_for_url(ORIGIN + "/missions")
-    assert not any(c["name"] == FLOW for c in ctx.cookies(ORIGIN))
-    return page
+    invite = invitation(owner, handle)
+    authorize(page, google, handle, invite, cancel=True)
+    assert google.exchanges == 0
+    fits(page)
+    authorize(page, google, handle, invite)
+    for width in (320, 375, 1024):
+        page.set_viewport_size({"width": width, "height": 845})
+        fits(page)
+        picker = page.get_by_label("Starter watchlist").bounding_box()
+        assert picker and picker["width"] >= min(400, width - 110)
+        assert picker["height"] >= 42
+    page.set_viewport_size({"width": 375, "height": 820})
+    for label, projects in [
+        ("Data analysis", {"numpy", "pandas", "duckdb", "pyarrow"}),
+        ("Web API", {"fastapi", "uvicorn", "pydantic-core", "orjson"}),
+        ("Machine learning", {"numpy", "scipy", "scikit-learn", "matplotlib"}),
+    ]:
+        fits(page)
+        page.get_by_label("Starter watchlist").select_option(label=label)
+        page.get_by_role("button", name="Review packages →").click()
+        assert (
+            set(
+                page.locator("[name=projects]:checked").evaluate_all("rows => rows.map(row=>row.value)")
+            )
+            == projects
+        )
+        assert page.locator("#name").input_value() == ""
+        page.locator('main a[href="/missions"]').first.click()
+    page.get_by_role("link", name="Browse shared watches").click()
+    page.wait_for_url(ORIGIN + "/discover")
+    page.goto(ORIGIN + "/account")
+    page.get_by_role("button", name="Sign out here").click()
+    page.wait_for_url(ORIGIN + "/login")
+    assert SESSION not in {c["name"] for c in page.context.cookies(ORIGIN)}
+    authorize(page, google, "unknown", invite, denied=True)
+    authorize(page, google, handle)
+    page.goto(ORIGIN + "/account")
+    assert handle in page.inner_text("main")
+    with owner.write() as s:
+        s.get(Identity, s.get(Member, handle).workspace).disabled = True
+        members.revoke(s, handle)
+    page.reload()
+    page.wait_for_url(ORIGIN + "/login")
+    page.context.clear_cookies()
+    authorize(page, google, handle, denied=True)
 
 
 def fits(page):
@@ -263,7 +339,7 @@ def outage(browser, owner, google, scheduler):
         assert not list(s.scalars(select(Notice)))
 
 
-@pytest.mark.parametrize("workflow", [scenario, outage])
+@pytest.mark.parametrize("workflow", [membership, scenario, outage])
 @pytest.mark.skipif(not BROWSER or os.getenv("RYVEX_EDGE_TEST") != "1", reason="opt-in Chromium check")
 def test_browser_workflow(beta, scheduler, tmp_path, workflow):
     from cryptography import x509

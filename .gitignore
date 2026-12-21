@@ -9,8 +9,6 @@
 /Ryvex-Watch.html
 /Ryvex-Windows-evidence.html
 /Kestrel-preview.mp4
-/Kestrel.png
-/design-concept.png
 *.zip
 # These two verified source bundles are inputs to the benchmark runner.
 !/Ryvex-Watch-v0.13.zip

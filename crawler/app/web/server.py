@@ -313,6 +313,8 @@ def create_app(store=None, background=False, initialize=False, port=8180, member
 
                 report["local"] = metrics(s, now)
                 report["schedule"] = views.scheduled_projects(s, now)
+                report["hours"] = views.request_history(s, now)
+                report["peak"] = max(1, max(h["total"] for h in report["hours"]))
         return page(request, "status", report=report)
 
     @app.get("/privacy")

@@ -2,6 +2,12 @@
 
 Tested locally on 20–21 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
 
+## v0.15 · 21 December 2026
+
+- A disposable desktop configuration passed enable, repeat enable, status, disable and conflict tests. The Linux desktop entry validator accepted the file. GLib invoked a harmless fixture from paths containing spaces, Unicode and shell metacharacters. No real login setting was changed. An actual logout and login remains untested.
+- Headless Brave opened an isolated local status page with simulated successes and a 429. The test checked desktop and phone widths, the recorded response, chart selection, a simulated 503 during refresh, pause and recovery. Independent database tests cover bucket boundaries, failed responses, active claims, source delays and suspensions. The member view excludes operator activity.
+- No database migration is required from v0.14. The prior Docker rehearsal covers the earlier v0.12 image.
+
 ## v0.14 · 21 December 2026
 
 - The worker now assigns change IDs together, checks all affected revisions in groups of up to 300 and groups notices by observation, change kind, target and owner. Each workspace receives only its own private items and qualifying public subscriptions. No schema changes.

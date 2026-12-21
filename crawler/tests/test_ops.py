@@ -86,3 +86,70 @@ def test_retry_keeps_backoff(store, mission):
         retry(s, "numpy", 200)
     assert claim(store, 399) is None
     assert claim(store, 400).project == "numpy"
+
+
+def test_queue_tracks_attempt_separately_from_last_good_response(store, mission):
+    from conftest import result
+
+    from app.web.views import scheduled_projects
+
+    mission()
+    job = claim(store, 100)
+    with store.sessions() as s:
+        assert metrics(s, 100)["due"] == 0
+        assert metrics(s, 100)["in_flight"] == 1
+        assert scheduled_projects(s, 100)[0]["state"] == "In flight"
+    assert finish(store, job, 101, reply=result("1.0.tar.gz"))
+    assert finish(store, claim(store, 21701), 21702, error=SourceError("Rate limited", 429, 300))
+    with store.write() as s:
+        p = scheduled_projects(s, 21704)[0]
+        assert p["status"] == 429 and p["attempted"] == 21702 and p["checked"] == 101
+        assert p["due"] == 22002 and p["state"] == "Retry"
+        assert metrics(s, 21704)["due"] == 0
+        peer = s.get(Registry, "pypi")
+        peer.not_before = 22200
+        assert scheduled_projects(s, 22002)[0]["state"] == "Cooling down"
+        assert metrics(s, 22003)["due"] == 0
+        assert metrics(s, 22200)["due"] == 1
+        peer.stopped = True
+        assert metrics(s, 22200)["due"] == 0
+        assert scheduled_projects(s, 22200)[0]["due"] is None
+
+
+def test_request_history_boundaries_and_invalid_payload(store):
+    from app.db.models import Observation
+    from app.web.views import request_history
+
+    now = 200000.75
+    start = now - 86400
+    with store.write() as s:
+        for i, (offset, status, error) in enumerate(
+            [
+                (-1, 200, None),
+                (0, 200, None),
+                (3599.99, 304, None),
+                (3600, 0, "timeout"),
+                (7200, 200, "invalid"),
+                (86400, 429, "limit"),
+                (86401, 200, None),
+            ]
+        ):
+            s.add(
+                Observation(
+                    claim=str(i),
+                    project="numpy",
+                    checked=start + offset,
+                    status=status,
+                    latency_ms=5,
+                    error=error,
+                )
+            )
+    with store.sessions() as s:
+        rows = request_history(s, now)
+        assert len(rows) == 24
+        assert rows[0]["metadata"] == rows[0]["unchanged"] == 1
+        assert rows[1]["failed"] == rows[2]["failed"] == rows[-1]["failed"] == 1
+        assert rows[3]["total"] == 0
+        assert (
+            sum(r["total"] for r in rows) == sum(metrics(s, now)["source_requests_24h"].values()) == 5
+        )

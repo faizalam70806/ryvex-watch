@@ -8,11 +8,11 @@ Use CPython 3.11 or later with venv and pip. Development and checks used Python 
 
 **With the foreground launcher, keep the terminal open for scheduled checks.** Closing the browser stops the animated patrol. The Python process keeps checking saved missions until you press Ctrl+C, suspend the worker or shut down the computer. Missed work resumes at startup. Returning to the project with dependencies installed only needs `.venv/bin/python -m app` or `.venv\Scripts\python.exe -m app`. Add `--port 8181` if 8180 is in use.
 
-On Linux with systemd, after the first installation, stop the foreground app and use `sh session.sh start`. This runs your local SQLite patrol in a transient user service. You can close the terminal. Use `sh session.sh status` to check it and `sh session.sh stop` to end it. Startup at login is disabled. The computer must be awake for scheduled checks. The session launcher always uses the default local database on port 8180.
+On Linux with systemd, after the first installation, stop the foreground app and use `sh session.sh start`. This runs your local SQLite patrol in a transient user service. You can close the terminal. Use `sh session.sh status` to check it and `sh session.sh stop` to end it. Desktop login startup is optional and off by default. See [the login controls](docs/OPERATIONS.md#desktop-login). The computer must be awake for scheduled checks. The session launcher always uses the default local database on port 8180.
 
 This edition assumes one trusted local operator. Anyone who can use the local service can see that workspace. Keep it on loopback and do not use a network tunnel or forward the port. No cloud account, mail provider, API key or AI call is required.
 
-Open [Crawler status](http://127.0.0.1:8180/status) to inspect the worker heartbeat and local project queue. Read [Data use](http://127.0.0.1:8180/privacy) for storage and sharing details.
+Open [Crawler status](http://127.0.0.1:8180/status) to inspect the worker heartbeat, 24-hour activity and local project queue. Refresh runs every 15 seconds while this page is visible. Select an hour or use the arrow buttons for details. Read [Data use](http://127.0.0.1:8180/privacy) for storage and sharing details.
 
 ## First patrol
 

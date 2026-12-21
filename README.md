@@ -1,6 +1,6 @@
 # Ryvex Watch
 
-**v0.14** · Python package monitoring for Windows upgrades
+**v0.15** · Python package monitoring for Windows upgrades
 
 Kestrel checks public PyPI file metadata for the packages you need together. Choose a CPython version and a Windows architecture, inspect the evidence for each package, and follow confirmed changes in your inbox. A matching wheel is a reason to try a build. The application never downloads or installs the packages it monitors.
 
@@ -16,6 +16,10 @@ sh start.sh
 ```
 
 On Windows run `crawler\start.cmd`. The launcher sets up a virtual environment. Open [the crawler](http://127.0.0.1:8180/) or [create a four-package mission](http://127.0.0.1:8180/missions/new?project=numpy,pandas,duckdb,pyarrow). Keep the process running for scheduled checks.
+
+## Monitor a running worker
+
+Open [Crawler status](http://127.0.0.1:8180/status) for the worker heartbeat, last attempts and queue. Select an hour to inspect successful metadata responses, unchanged results and failures. Package details stay local. Linux desktop users can opt into [starting the operator service at login](crawler/docs/OPERATIONS.md#desktop-login).
 
 ## Try the offline exercise
 

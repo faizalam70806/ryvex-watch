@@ -177,3 +177,113 @@ if(log?.dataset.key) {
   setInterval(()=>{if(!document.hidden) refreshSoon()},60000);
   listen();
 }
+
+// Status stays readable without JS. Never replace operator data with a different session.
+if ($('#status-data')) {
+  const auto = $('#auto-status');
+  const warning = $('#status-warning');
+  let enabled = true, pending = null, timer = null, selectedHour = null;
+  auto.hidden = false;
+
+  function selectHour(hour) {
+    if (!hour) return;
+    selectedHour = hour.dataset.hour;
+    for (const button of all('.hour')) button.setAttribute('aria-pressed', String(button === hour));
+    $('.hour-detail').textContent = hour.getAttribute('aria-label');
+    for (const step of all('.hour-controls button')) {
+      step.disabled = !all('.hour')[Number(selectedHour) + Number(step.dataset.step)];
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const hour = event.target.closest('#status-data .hour');
+    if (hour) selectHour(hour);
+    const step = event.target.closest('.hour-controls button');
+    if (step) {
+      const direction = Number(step.dataset.step);
+      const hours = all('.hour');
+      const index = selectedHour === null ? (direction < 0 ? hours.length - 1 : 0) : Number(selectedHour) + direction;
+      selectHour(hours[index]);
+    }
+  });
+
+  document.addEventListener('keydown', event => {
+    if (!event.target.matches('#status-data .hour')) return;
+    const index = Number(event.target.dataset.hour);
+    const hours = all('.hour');
+    const next = {ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:hours.length-1}[event.key];
+    if (!hours[next]) return;
+    event.preventDefault();
+    selectHour(hours[next]);
+    hours[next].focus();
+  });
+
+  function stopRefresh() {
+    clearTimeout(timer);
+    pending?.abort();
+    pending = null;
+  }
+
+  function scheduleRefresh() {
+    clearTimeout(timer);
+    if (enabled && !document.hidden) timer = setTimeout(refreshStatus, 15000);
+  }
+
+  async function refreshStatus() {
+    if (pending || document.hidden || !enabled) return;
+    const controller = pending = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch('/status', {cache:'no-store', signal:controller.signal, redirect:'error'});
+      if (!response.ok) throw new Error();
+      const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (pending !== controller) return;
+      const before = $('#status-data'), after = doc.querySelector('#status-data');
+      if (!after || before.dataset.scope !== after.dataset.scope) {
+        location.reload();
+        return;
+      }
+      const activeHour = document.activeElement?.dataset.hour;
+      const activeStep = document.activeElement?.dataset.step;
+      before.replaceWith(after);
+      const nextSignal = doc.querySelector('.signal');
+      if (nextSignal) $('.signal')?.replaceWith(nextSignal);
+      if (selectedHour !== null) selectHour(after.querySelector('[data-hour="'+selectedHour+'"]'));
+      if (activeStep) after.querySelector('[data-step="'+activeStep+'"]')?.focus({preventScroll:true});
+      if (activeHour) after.querySelector('[data-hour="'+activeHour+'"]')?.focus({preventScroll:true});
+      warning.hidden = true;
+    } catch {
+      if (pending !== controller) return;
+      $('#status-data').dataset.stale = 'true';
+      warning.textContent = 'Connection lost. Showing the last successful update. Current worker status is unknown.';
+      warning.hidden = false;
+      const signal = $('.signal');
+      if (signal) {
+        signal.className = 'signal offline';
+        signal.textContent = 'Worker unknown';
+      }
+      $('.service-health h2').textContent = 'Unknown';
+      $('.service-health dl dd').textContent = 'Unknown';
+      $('.service-health dl dd').classList.remove('good');
+      $('.service-health h2 + p').textContent = 'Reconnect to check the worker and database.';
+    } finally {
+      clearTimeout(deadline);
+      if (pending === controller) {
+        pending = null;
+        scheduleRefresh();
+      }
+    }
+  }
+
+  auto.onclick = () => {
+    enabled = !enabled;
+    auto.setAttribute('aria-pressed',String(enabled));
+    auto.textContent = enabled ? 'Auto · 15 s' : 'Auto paused';
+    if (enabled) refreshStatus();
+    else stopRefresh();
+  };
+  document.addEventListener('visibilitychange', () => document.hidden ? stopRefresh() : refreshStatus());
+  window.addEventListener('pagehide', stopRefresh);
+  window.addEventListener('pageshow', event => { if (event.persisted) refreshStatus(); });
+  scheduleRefresh();
+}

@@ -19,6 +19,7 @@ FILES = [
     "compose.beta.yaml",
     "start.sh",
     "session.sh",
+    "desktop_login.py",
     "verify_postgres.py",
     "staging.py",
     "rehearse.py",

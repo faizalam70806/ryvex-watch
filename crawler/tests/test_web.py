@@ -313,6 +313,7 @@ def test_local_status_and_data_use(send, store, mission):
     report = send("/status")
     assert report.status_code == 200
     assert "Project queue" in report.text and "HTTP 200" in report.text and "numpy" in report.text
+    assert report.text.count("data-hour=") == 24 and "Source activity" in report.text
     assert "Private name" not in report.text
     assert "one trusted workspace" in send("/privacy").text
 

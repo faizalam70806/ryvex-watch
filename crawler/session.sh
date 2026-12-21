@@ -29,7 +29,10 @@ with socket.socket() as check:
       "$root/.venv/bin/python" -m app
     printf '%s\n' 'Starting Ryvex Watch on http://127.0.0.1:8180/ for this login session.'
     ;;
+  login-enable|login-disable|login-status)
+    exec python3 desktop_login.py "$1"
+    ;;
   stop) systemctl --user stop "$unit" ;;
   status) systemctl --user status --no-pager "$unit" ;;
-  *) echo 'Run sh session.sh [start|status|stop]' >&2; exit 2 ;;
+  *) echo 'Run sh session.sh [start|status|stop|login-enable|login-disable|login-status]' >&2; exit 2 ;;
 esac

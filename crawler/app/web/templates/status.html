@@ -1,7 +1,9 @@
 {% extends "base.html" %}{% block title %}Crawler status{% endblock %}
 {% block main %}
 <div class="heading"><div><p class="kicker">{{'Shared service' if members else 'Local operator'}}</p><h1>Crawler status</h1></div>
-<a href="/status" class="button">Refresh ↻</a></div>
+<div class="actions"><button id="auto-status" hidden type="button" aria-pressed="true">Auto · 15 s</button><a href="/status" class="button">Refresh ↻</a></div></div>
+<p id="status-warning" class="warning" role="status" hidden></p>
+<div id="status-data" data-scope="{{'local' if report.local else 'shared'}}">
 <section class="service-health">
 <div><p class="kicker">Scheduler</p><h2 class="{{'good' if report.signal=='Online' else 'error'}}">{{report.signal}}</h2>
 <p>{% if report.signal=='Offline' %}No worker heartbeat in the last 45 seconds. Checks resume when a worker reconnects.{% elif report.signal=='Suspended' %}The operator has suspended new checks.{% elif report.signal=='Cooling down' %}The scheduler is respecting a source delay.{% else %}The worker is reporting in. Each mission shows its own evidence freshness.{% endif %}</p></div>
@@ -16,15 +18,38 @@
 {% for label,value in [('PyPI requests · 24h',counts.values()|sum),('HTTP 304 · 24h',counts.get('304',0)),('Due now',report.local.due),('In flight',report.local.in_flight),('Issues',report.local.issues|length)] %}
 <div><strong>{{value}}</strong><span>{{label}}</span></div>
 {% endfor %}</div>
+<section class="request-history" aria-label="PyPI requests over the past 24 hours">
+ <div class="subhead"><h2>Source activity</h2><span class="mono">24 hours · UTC</span></div>
+ <div class="request-key">
+  {% for key, label in [('metadata','Metadata'),('unchanged','Unchanged'),('failed','Failed')] %}
+  <span><i class="{{key}}"></i>{{label}} <b>{{report.hours|sum(attribute=key)}}</b></span>
+  {% endfor %}
+ </div>
+ <div class="hours" role="group" aria-label="Select an hour for counts">
+ {% for h in report.hours %}
+  {% set label=(h.start|stamp)[:6] ~ ' · ' ~ (h.start|stamp)[14:19] ~ '–' ~ (h.end|stamp)[14:19] ~ ' UTC' %}
+  {% set summary=label ~ ' · ' ~ h.metadata ~ ' metadata · ' ~ h.unchanged ~ ' unchanged · ' ~ h.failed ~ ' failed' %}
+  <button type="button" class="hour" data-hour="{{loop.index0}}" aria-label="{{summary}}" title="{{summary}}" aria-pressed="false">
+   {% for key in ('failed','unchanged','metadata') %}{% if h[key] %}<i class="{{key}}" style="height:{{100*h[key]/report.peak}}%"></i>{% endif %}{% endfor %}
+  </button>
+ {% endfor %}
+ </div>
+ <div class="hours-axis"><span>24h ago</span><span>18h</span><span>12h</span><span>6h</span><span>Now</span></div>
+ <div class="hour-controls">
+  <button type="button" data-step="-1" aria-label="Previous hour">←</button>
+  <p class="hour-detail" aria-live="polite">{% if report.hours|sum(attribute='total') %}Select an hour to inspect completed requests.{% else %}No requests recorded in this window.{% endif %}</p>
+  <button type="button" data-step="1" aria-label="Next hour">→</button>
+ </div>
+</section>
 <section class="status-table">
 <div class="subhead"><h2>Project queue</h2><a href="/missions">My missions ↗</a></div>
 <p>Each package is checked once for all active missions. HTTP 304 means PyPI confirmed the cached metadata is still current. Times are in UTC.</p>
 {% if report.schedule %}
-<div class="queue-row queue-heading"><span>Project</span><span>Last success</span><span>Response</span><span>Next eligible check</span></div>
+<div class="queue-row queue-heading"><span>Project</span><span>Last success</span><span>Last attempt</span><span>Next eligible check</span></div>
 {% for p in report.schedule %}
 <article class="queue-row"><div><strong>{{p.name}}</strong><p>{{p.state}}</p></div>
 <div><small>Last success</small>{{p.checked|stamp}}</div>
-<div><small>Response</small>{% if p.status %}HTTP {{p.status}} · {{p.latency}} ms{% else %}—{% endif %}</div>
+<div><small>Last attempt</small>{% if p.attempted is not none %}<span class="{{'amber' if p.error else ''}}">{{'HTTP ' ~ p.status if p.status else 'No response'}} · {{p.latency}} ms</span><br><time class="attempt-time">{{p.attempted|stamp}}</time>{% else %}—{% endif %}</div>
 <div><small>Next eligible check</small>{{p.due|stamp}}</div>
 {% if p.error %}<p class="error">{{p.error}}</p>{% endif %}</article>{% endfor %}
 {% else %}<p>No scheduled projects. <a href="/missions/new">Create a mission</a> to start checking.</p>{% endif %}
@@ -33,4 +58,5 @@
 <section class="status-table"><h2>What this status covers</h2><p>Ryvex checks public PyPI file metadata. A healthy scheduler can still be waiting for individual projects or a delayed confirmation. Package traffic and private schedules are omitted here.</p>
 <p><a href="{{'/missions' if signed_in else '/discover'}}">{{'Check my missions' if signed_in else 'Browse reviewed copies'}} ↗</a></p></section>
 {% endif %}
+</div>
 {% endblock %}

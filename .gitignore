@@ -34,3 +34,4 @@ __pycache__/
 .ruff_cache/
 *.pyc
 .DS_Store
+/previews/status-v*

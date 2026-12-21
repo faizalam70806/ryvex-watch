@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import Integer, cast, func, select
 
 from app.db.models import Change, Event, Mission, Notice, Project, Publication, Registry
 from app.domain.catalog import TARGETS
@@ -203,39 +203,97 @@ def compare(s, m, now):
     }
 
 
+def queue_state(p, peer, now):
+    """Mirror the worker's eligibility checks without changing its lease."""
+    if p.disabled:
+        return "Stopped", None
+    if p.token and p.lease and p.lease > now:
+        return "In flight", None
+    if peer.stopped:
+        return "Suspended", None
+    if p.due is None:
+        return "Idle", None
+    due = max(p.due, p.backoff, peer.not_before)
+    if due <= now:
+        return "Due", due
+    if peer.not_before > max(p.due, p.backoff):
+        return "Cooling down", due
+    return ("Retry" if p.backoff > now else "Scheduled"), due
+
+
 def scheduled_projects(s, now):
-    """Local operator projection. Never display package traffic in the public pilot."""
+    """Local operator projection. Project.latest points to the last good response."""
     from app.db.models import Observation
 
-    rows = []
-    query = (
-        select(Project, Observation.status, Observation.latency_ms)
-        .outerjoin(Observation, Observation.id == Project.latest)
-        .where(Project.due.is_not(None) | Project.disabled | Project.lease.is_not(None))
-        .order_by(Project.due, Project.name)
+    peer = s.get(Registry, "pypi")
+    last_attempt = (
+        select(Observation.id)
+        .where(Observation.project == Project.name)
+        .order_by(Observation.id.desc())
+        .limit(1)
+        .correlate(Project)
+        .scalar_subquery()
     )
-    for p, status, latency in s.execute(query):
-        due = max(p.due, p.backoff) if p.due is not None and not p.disabled else None
-        state = (
-            "Stopped"
-            if p.disabled
-            else "In flight"
-            if p.token and p.lease and p.lease > now
-            else "Retry"
-            if p.backoff > now
-            else "Due"
-            if due and due <= now
-            else "Scheduled"
-        )
+    query = (
+        select(Project, Observation)
+        .outerjoin(Observation, Observation.id == last_attempt)
+        .where(Project.due.is_not(None) | Project.disabled | Project.lease.is_not(None))
+        .order_by(Project.name)
+    )
+    rows = []
+    for p, attempt in s.execute(query):
+        state, due = queue_state(p, peer, now)
         rows.append(
             {
                 "name": p.name,
                 "checked": p.last_good,
-                "status": status,
-                "latency": latency,
+                "attempted": attempt.checked if attempt else None,
+                "status": attempt.status if attempt else None,
+                "latency": attempt.latency_ms if attempt else None,
                 "due": due,
                 "state": state,
                 "error": p.last_error,
             }
         )
-    return rows
+    return sorted(rows, key=lambda row: (not row["error"], row["due"] is None, row["due"]))
+
+
+def request_history(s, now):
+    """Return 24 elapsed hours in UTC, including empty intervals and failed attempts."""
+    from app.db.models import Observation
+
+    start = now - 86400
+    offset = (Observation.checked - start) / 3600
+    # SQLite integer casts truncate positive offsets. PostgreSQL casts would round.
+    bucket = cast(offset, Integer) if s.get_bind().dialect.name == "sqlite" else func.floor(offset)
+    samples = (
+        select(bucket.label("hour"), Observation.status, Observation.error.is_not(None).label("failed"))
+        .where(Observation.checked.between(start, now))
+        .subquery()
+    )
+    counts = select(samples.c.hour, samples.c.status, samples.c.failed, func.count()).group_by(
+        samples.c.hour, samples.c.status, samples.c.failed
+    )
+    hours = [
+        {
+            "start": start + i * 3600,
+            "end": start + (i + 1) * 3600,
+            "metadata": 0,
+            "unchanged": 0,
+            "failed": 0,
+            "total": 0,
+        }
+        for i in range(24)
+    ]
+    for hour, status, failed, count in s.execute(counts):
+        row = hours[min(23, int(hour))]
+        key = (
+            "failed"
+            if failed or status not in (200, 304)
+            else "unchanged"
+            if status == 304
+            else "metadata"
+        )
+        row[key] += count
+        row["total"] += count
+    return hours

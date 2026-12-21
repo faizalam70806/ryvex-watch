@@ -291,3 +291,88 @@ def test_browser_workflow(beta, scheduler, tmp_path, workflow):
             workflow(browser, owner, google, scheduler)
         finally:
             browser.close()
+
+
+@pytest.mark.skipif(not BROWSER, reason="opt-in Chromium check")
+def test_local_status_refresh(store, mission, tmp_path):
+    """Exercise real loopback status updates without polling the live crawler."""
+    import socket
+    from threading import Thread
+
+    import uvicorn
+    from playwright.sync_api import sync_playwright
+    from test_edge import wait_ready
+
+    from app.web.server import create_app
+
+    now = time.time()
+    mission(now=now - 22000, name="Synthetic status check")
+    first = claim(store, now - 22000)
+    assert finish(store, first, now - 21999, reply=result("1.0.tar.gz"))
+    second = claim(store, now - 3)
+    assert finish(store, second, now - 2, error=SourceError("Simulated rate limit", 429, 120))
+    with socket.socket() as sock, sync_playwright() as runtime:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        server = uvicorn.Server(
+            uvicorn.Config(
+                create_app(store, port=port),
+                access_log=False,
+                log_level="error",
+                ws="none",
+                proxy_headers=False,
+            )
+        )
+        thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            wait_ready(lambda: server.started)
+            browser = runtime.chromium.launch(
+                executable_path=BROWSER,
+                headless=True,
+                chromium_sandbox=True,
+                args=[
+                    "--no-proxy-server",
+                    "--disable-background-networking",
+                    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+                ],
+            )
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
+            page.set_default_timeout(6000)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.clock.install()
+            url = f"http://127.0.0.1:{port}/status"
+            page.goto(url)
+            assert "HTTP 429" in page.inner_text(".queue-row:not(.queue-heading)")
+            assert "Synthetic status check" not in page.content()
+            page.locator(".hour").first.focus()
+            page.keyboard.press("End")
+            page.get_by_role("button", name="Previous hour").click()
+            assert "0 failed" in page.inner_text(".hour-detail")
+            page.get_by_role("button", name="Next hour").click()
+            assert page.get_by_role("button", name="Next hour").is_disabled()
+            assert "1 failed" in page.inner_text(".hour-detail")
+            fits(page)
+            page.screenshot(path=tmp_path / "status.png", full_page=True)
+            page.set_viewport_size({"width": 375, "height": 812})
+            fits(page)
+            page.screenshot(path=tmp_path / "phone.png", full_page=True)
+            page.route(url, lambda route: route.fulfill(status=503, body="Temporary outage"), times=1)
+            page.clock.fast_forward(16000)
+            page.locator("#status-warning").wait_for()
+            assert page.inner_text(".service-health h2") == "Unknown"
+            assert "HTTP 429" in page.inner_text(".queue-row:not(.queue-heading)")
+            page.click("#auto-status")
+            page.clock.fast_forward(31000)
+            assert page.locator("#status-warning").is_visible()
+            page.click("#auto-status")
+            page.locator("#status-warning").wait_for(state="hidden")
+            assert page.inner_text(".service-health h2") != "Unknown"
+            assert "1 failed" in page.inner_text(".hour-detail")
+            assert not errors
+            browser.close()
+        finally:
+            server.should_exit = True
+            thread.join(5)
+            assert not thread.is_alive()

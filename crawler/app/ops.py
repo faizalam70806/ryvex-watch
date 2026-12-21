@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 
 from app.db.models import Observation, Project, Registry
 from app.db.session import Store
-from app.web.views import iso, registry_status
+from app.web.views import iso, queue_state, registry_status
 
 
 def metrics(s, now):
@@ -20,7 +20,7 @@ def metrics(s, now):
     rows = list(s.scalars(select(Project).order_by(Project.name)))
     counts = s.execute(
         select(Observation.status, func.count())
-        .where(Observation.checked >= now - 86400)
+        .where(Observation.checked.between(now - 86400, now))
         .group_by(Observation.status)
     ).all()
     return {
@@ -30,13 +30,13 @@ def metrics(s, now):
         "source_requests_24h": {str(code) if code else "no_response": n for code, n in counts},
         "in_flight": sum(bool(p.token and p.lease > now) for p in rows),
         "expired_claims": sum(bool(p.token and p.lease <= now) for p in rows),
-        "due": sum(p.due is not None and p.due <= now and not p.disabled for p in rows),
+        "due": sum(queue_state(p, peer, now)[0] == "Due" for p in rows),
         "issues": [
             {
                 "project": p.name,
                 "failure": p.last_error,
                 "disabled": p.disabled,
-                "retry_after": iso(p.backoff) if p.backoff > now else None,
+                "retry_after": iso(queue_state(p, peer, now)[1]),
             }
             for p in rows
             if p.last_error or p.disabled

@@ -20,7 +20,11 @@ The mission profile has a separate 60-second refresh. If live updates are unavai
 
 ## Operate
 
-Open [Crawler status](http://127.0.0.1:8180/status) for the local queue, last responses and worker heartbeat. Refresh for new readings. The member edition omits package names and request volume. The public health endpoint distinguishes a connected database with an offline worker from a database connection failure. The latter returns 503.
+Open [Crawler status](http://127.0.0.1:8180/status) for the local queue, last responses and worker heartbeat. Visible status pages refresh every 15 seconds. Use the Auto button to pause or resume. If refresh fails, the page marks the connection unknown and keeps the last snapshot visible. Refresh manually without JavaScript.
+
+The local activity chart covers 24 rolling one-hour intervals ending at the displayed check time. Select a column or use the previous and next controls. When a bar has keyboard focus, Left and Right move one interval, Home selects the oldest and End selects the newest. After refresh the selected position is relative to now. A failed check includes invalid metadata or a network failure even if an HTTP response was received. No observations in an interval can also mean no work was scheduled.
+
+The last attempt can be newer than the last successful metadata check. Use the HTTP status and failure description together. The due count excludes active leases, suspended work and both registry and individual cooldowns. A due project still needs a running worker to claim it. The member edition omits package names and request volume. The public health endpoint distinguishes a connected database with an offline worker from a database connection failure. The latter returns 503.
 
 On a Linux desktop with systemd and an installed virtual environment, `sh session.sh start` runs the single-operator app under the user manager. Check `sh session.sh status`, `journalctl --user -u ryvex-watch.service -n 30` and `python -m app.ops status`. Stop it with `sh session.sh stop` before switching launchers or restoring a backup. The transient unit restarts after a process failure. It has no login or boot trigger.
 
@@ -28,6 +32,21 @@ On a Linux desktop with systemd and an installed virtual environment, `sh sessio
 - `python -m app.ops suspend` blocks new claims. An in-flight check may complete. `python -m app.ops resume` enables claims. Pausing one mission instead leaves all other shared demand active.
 - Transient failures back off for 1, 5, 30 and 120 minutes, subject to Retry-After. Exhausted jobs require review. Use `python -m app.ops retry numpy` after correcting a transient failure. This respects the existing delay. Access denials and unavailable sources stay disabled for manual source-policy review.
 - The live database contains private mission names and evidence. Keep the directory private. The pilot does not automatically delete history, encrypt the database or deliver external mail. Archive pauses a mission and retains its records. Restore returns it paused.
+
+## Desktop login
+
+The optional launcher starts the local SQLite operator service after graphical login on Linux desktops that support XDG autostart and a systemd user manager. It is off by default. Run these commands from the crawler directory after setting up the virtual environment. Use only one copy of the project per desktop account.
+
+| Action | Command |
+| --- | --- |
+| Check whether the login entry exists | `sh session.sh login-status` |
+| Enable for the next desktop login | `sh session.sh login-enable` |
+| Disable future login starts | `sh session.sh login-disable` |
+| Start or stop the current session | `sh session.sh start` or `sh session.sh stop` |
+
+The per-user file lives under `$XDG_CONFIG_HOME/autostart/ryvex-watch.desktop` or the standard `~/.config/autostart` folder. It calls the same session launcher on port 8180. The login commands leave the current process alone. Check the desktop's startup settings if it blocks autostart. Remove the entry before moving the project. The tool refuses to replace another installation's launcher or remove an edited entry. Inspect conflicts manually.
+
+Checks still require an awake, connected computer. The next worker session picks up overdue work. Login startup does not provide continuous hosting while you are signed out.
 
 ## Recovery drill
 

@@ -237,7 +237,14 @@ def test_status_omits_private_traffic(local_member_store):
             for c in (a, anon):
                 report = await c.get("/status")
                 assert report.status_code == 200 and "Scheduler" in report.text
-                for value in [PRIVATE, "numpy", "Project queue", "PyPI requests"]:
+                for value in [
+                    PRIVATE,
+                    "numpy",
+                    "Project queue",
+                    "PyPI requests",
+                    "Source activity",
+                    "data-hour=",
+                ]:
                     assert value not in report.text
             assert "pilot-member" not in (await anon.get("/status")).text
             assert "operator-issued" in (await anon.get("/privacy")).text

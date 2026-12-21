@@ -10,6 +10,7 @@ from test_pilot import GAP, OK, UNCHANGED, browser, sign_in
 
 from app.db.models import (
     Change,
+    Correction,
     Credential,
     Erasure,
     Event,
@@ -25,14 +26,14 @@ from app.db.models import (
     Revision,
     Workspace,
 )
-from app.domain import accounts, community, members, trust
+from app.domain import accounts, community, corrections, members, trust
 from app.domain.catalog import DEFAULT, Plan
 from app.domain.missions import save
 from app.jobs.worker import claim, finish
 from app.web.server import create_app
 
 
-def lifecycle(store, app, scheduler=None):
+def lifecycle(store, app, scheduler=None, *, correct=False):
     worker = scheduler or store
 
     async def scenario():
@@ -71,7 +72,7 @@ def lifecycle(store, app, scheduler=None):
             with store.write() as s:
                 publication = community.listed(s, listing)
                 ref = trust.card(s, publication, bob)["changes"][0]["reference"]
-                trust.respond(s, listing, ref, bob, "useful", now)
+                trust.respond(s, listing, ref, bob, "wrong" if correct else "useful", now)
                 assert len(s.scalar(select(Notice).filter_by(owner=bob)).items) == 2
             entry = (await a.get("/v1/me/inbox")).json()[0]
             uri = f"/inbox/{entry['id']}/decision"
@@ -97,6 +98,26 @@ def lifecycle(store, app, scheduler=None):
                 s.execute(update(Credential).filter_by(workspace=alice).values(expires=now + 3000))
             assert (await a.post("/account/delete", data=form)).status_code == 409
             assert (await b.get("/watch/" + listing)).status_code == 200
+            if correct:
+                report = (await b.get("/v1/me/inbox")).json()[0]
+                assert len(report["items"]) == 2 and all(i["evidence"] for i in report["items"])
+                with store.write() as s:
+                    identifier = trust.reports(s)[0]["response"]
+                    corrections.correct(s, identifier, listing, "target", now + 23500, apply=True)
+                messages = (await b.get("/v1/me/inbox?view=corrections")).json()
+                assert len(messages) == 2 and messages[0]["kind"] == "correction"
+                original = messages[0]["items"][0]["correction"]["original"]
+                assert original == report["id"]
+                for path in ("/inbox?alert=", "/v1/me/inbox?alert="):
+                    assert (await a.get(path + str(original))).status_code == 404
+                html = (await b.get("/inbox?alert=" + str(original))).text
+                assert "Independent copy" in html and "The compatibility result" in html
+                assert "Did this alert" not in html and "Shared project" not in html
+                for data in ((await b.post("/account/export")).text, str(messages), html):
+                    assert listing not in data and "Shared project" not in data
+                assert (
+                    await b.post(f"/inbox/{original}/decision", data={"choice": "share"})
+                ).status_code == 422
             await sign_in(store, a, "alpha")
             assert "Deletion requested" in (await a.post("/account/delete", data=form)).text
             assert (await a.get("/v1/missions")).status_code == 401
@@ -117,6 +138,7 @@ def lifecycle(store, app, scheduler=None):
                 assert not s.scalar(select(Feedback))
                 assert not s.scalar(select(Follow))
                 assert not s.scalar(select(Publication))
+                assert not s.scalar(select(Correction))
                 assert list(s.scalars(select(Mission.id))) == [fork.id]
                 rev = s.scalar(select(Revision.id))
                 for model in (Event, Change, Requirement):
@@ -133,13 +155,15 @@ def lifecycle(store, app, scheduler=None):
     asyncio.run(scenario())
 
 
-def test_local_member_account(local_member_store):
-    lifecycle(local_member_store, create_app(local_member_store, members=True))
+@pytest.mark.parametrize("correct", [False, True])
+def test_local_member_account(local_member_store, correct):
+    lifecycle(local_member_store, create_app(local_member_store, members=True), correct=correct)
 
 
-def test_policy_member_account(pair, scheduler):
+@pytest.mark.parametrize("correct", [False, True])
+def test_policy_member_account(pair, scheduler, correct):
     owner, web = pair
-    lifecycle(owner, create_app(web, members=True), scheduler)
+    lifecycle(owner, create_app(web, members=True), scheduler, correct=correct)
 
 
 def test_operator_has_no_account_endpoints(store):

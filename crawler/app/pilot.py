@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.db.models import Erasure, Identity, Member, Publication
 from app.db.session import Store
-from app.domain import enrollment, outcomes, trust
+from app.domain import corrections, enrollment, outcomes, trust
 from app.domain.community import decide, withdraw
 from app.domain.members import issue, revoke
 from app.domain.missions import Conflict
@@ -28,6 +28,14 @@ def main():
     actions.add_parser("pending")
     actions.add_parser("impact")
     actions.add_parser("responses")
+    actions.add_parser("corrections", help="Review applied corrections and delivery counts")
+    fix = actions.add_parser("correct", help="Preview a correction, withdrawal and inbox notices")
+    fix.add_argument("response")
+    fix.add_argument("--listing", required=True)
+    fix.add_argument("--reason", choices=tuple(corrections.REASONS), required=True)
+    fix.add_argument(
+        "--apply", action="store_true", help="Withdraw the listing and deliver corrections"
+    )
     for command in ("approve", "reject", "withdraw", "dismiss", "invalidate"):
         actions.add_parser(command).add_argument("id")
     args = parser.parse_args()
@@ -62,6 +70,15 @@ def main():
                 revoke(s, args.handle)
             elif args.action in ("verify", "unverify"):
                 trust.verify(s, args.handle, args.action == "verify")
+            elif args.action == "correct":
+                output = json.dumps(
+                    corrections.correct(
+                        s, args.response, args.listing, args.reason, now, apply=args.apply
+                    ),
+                    indent=2,
+                )
+            elif args.action == "corrections":
+                output = json.dumps(corrections.history(s), indent=2)
             elif args.action == "responses":
                 output = json.dumps(trust.reports(s), indent=2)
             elif args.action in ("dismiss", "invalidate"):

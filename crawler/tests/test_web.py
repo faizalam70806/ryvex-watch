@@ -210,6 +210,8 @@ def test_other_workspace_never_addressable(send, store, mission):
         s.add(note)
     for path in [
         "/?mission=" + key,
+        "/inbox?alert=" + str(note.id),
+        "/v1/me/inbox?alert=" + str(note.id),
         "/missions/" + key,
         "/missions/" + key + "/edit",
         "/missions/new?clone=" + key,
@@ -226,6 +228,7 @@ def test_other_workspace_never_addressable(send, store, mission):
         "/missions/" + key + "/revisions",
         "/api/scan/numpy/" + DEFAULT + "?mission=" + key,
         "/inbox/" + str(note.id) + "/read",
+        "/inbox/" + str(note.id) + "/unread",
     ]:
         assert send(path, "POST", json=PLAN).status_code == 404
     assert send("/v1/me/inbox").json() == [] and send("/v1/missions").json() == []
@@ -424,3 +427,85 @@ def test_questions_stale_and_failed_never_pin(send, store):
         s.scalar(select(Requirement)).error = "Unavailable"
     row = send(url).json()["rows"][0]
     assert row["status"] == "error" and not row["strategies"]
+
+
+def test_inbox_views_are_scoped_before_pagination(send, store):
+    from test_outcomes import notice
+
+    with store.write() as s:
+        entries = [notice("local", 100 + i, str(i)) for i in range(202)]
+        for item in entries[101:]:
+            item.seen = 999
+            item.decision = "retry"
+            item.decided = 990
+        s.add_all(entries)
+    for view in ("unread", "unanswered"):
+        url = "/v1/me/inbox?view=" + view
+        first = send(url).json()
+        assert len(first) == 100 and first[0]["id"] == entries[100].id
+        suffix = f"&before={first[-1]['id']}"
+        assert send(url + suffix).json()[0]["id"] == entries[0].id
+        assert f"?view={view}&amp;before=" in send("/inbox?view=" + view).text
+    note = entries[0]
+    path = f"/inbox/{note.id}"
+    single = f"?alert={note.id}"
+    api = "/v1/me/inbox"
+    assert send(api + single).json()[0]["seen"] is None
+    for invalid in ("?view=invalid", "?view=//outside", "?before=20&alert=3", "?alert=-1"):
+        assert send(api + invalid).status_code == 422
+        assert send(path + "/read" + invalid, "POST").status_code == 422
+    assert send(api + single).json()[0]["seen"] is None
+    suffix = f"?view=unread&before={entries[1].id}"
+    assert send(path + "/read" + suffix, "POST").headers["location"] == "/inbox" + suffix
+    assert send(api + suffix).json() == []
+    seen = send(api + single).json()[0]["seen"]
+    assert seen and send(path + "/read" + single, "POST").status_code == 303
+    assert send(api + single).json()[0]["seen"] == seen
+    assert send(path + "/unread" + single, "POST").headers["location"] == "/inbox" + single
+    suffix = suffix.replace("unread", "unanswered")
+    posted = send(path + "/decision" + suffix, "POST", data={"choice": "none"})
+    assert posted.headers["location"] == "/inbox" + suffix
+    assert send(api + suffix).json() == []
+    assert send(api + single).json()[0]["seen"] is None
+    assert send(api + "?view=corrections").json() == []
+
+
+def test_receipt_is_pinned_to_confirmed_change(send, store, mission):
+    from test_pilot import GAP, OK, UNCHANGED
+
+    from app.domain.catalog import Plan
+    from app.domain.missions import save
+
+    original = mission()
+    for at, reply in [(100, result(GAP)), (21700, result(OK, serial=2)), (23500, UNCHANGED)]:
+        assert finish(store, claim(store, at), at, reply=reply)
+    row = send("/v1/me/inbox").json()[0]
+    proof = row["items"][0]["evidence"]
+    assert proof["confirmed"] == 23500 and proof["after"]["serial"] == 2
+    assert proof["before"]["serial"] == 1 and proof["after"]["file"] == "numpy-" + OK
+    with store.write() as s:
+        save(s, "local", Plan("New rule", DEFAULT, {"numpy": ">=2"}), 23600, "edit", original.id, 1)
+    assert finish(store, claim(store, 46000), 46000, reply=result("2.0-py3-none-any.whl", serial=3))
+    assert send(f"/v1/me/inbox?alert={row['id']}").json() == [row]
+    html = send(f"/inbox?alert={row['id']}").text
+    assert "numpy-" + OK in html and "PyPI serial 2" in html and "PyPI serial 3" not in html
+    assert "New rule" not in html and "?rev=1" in html
+    with store.write() as s:
+        record = s.get(Notice, row["id"])
+        record.items = [dict(record.items[0], revision=2)]
+    assert send(f"/v1/me/inbox?alert={row['id']}").json()[0]["items"][0]["evidence"] is None
+
+
+def test_downloadable_community_replay_does_not_write_to_inbox(send):
+    assert "/replay/community" in send("/replay").text
+    inline = send("/replay/community")
+    download = send("/replay/community?download=true")
+    assert inline.status_code == download.status_code == 200
+    assert inline.content == download.content
+    assert download.headers["content-disposition"].startswith("attachment;")
+    assert "content-disposition" not in inline.headers
+    assert "Synthetic replay" in inline.text and "Private upgrade" not in inline.text
+    assert "<script" not in inline.text and 'src="http' not in inline.text
+    assert "The shared result is withdrawn" in inline.text
+    assert send("/v1/me/inbox").json() == []
+    assert send("/v1/missions").json() == []

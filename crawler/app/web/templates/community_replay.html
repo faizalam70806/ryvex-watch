@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Community replay · Ryvex Watch</title>
+<link rel="icon" href="data:image/svg+xml;base64,{{mark}}">
+<style>
+@font-face{font-family:Space;src:url(data:font/ttf;base64,{{medium}})}
+@font-face{font-family:Space;font-weight:700;src:url(data:font/ttf;base64,{{bold}})}
+@font-face{font-family:Jet;src:url(data:font/ttf;base64,{{mono}})}
+:root{color-scheme:dark;--mint:#79ffd2;--amber:#ffb75c;--dim:#abc0c9;--line:#29383e;--panel:#0d171b}
+*{box-sizing:border-box}
+body{margin:0 auto;background:#070c0f;color:#eff8f9;font:16px/1.5 Space,sans-serif;max-width:1120px;padding:0 4vw}
+header,.brand,.intro,footer,.controls,.row,.actions,.time{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.03em}
+.brand img{width:36px}
+code,small,.time,summary{font:13px/1.5 Jet,monospace;color:var(--dim)}
+small,.time{text-transform:uppercase;letter-spacing:.05em}
+header small{border:1px solid #51656c;border-radius:5px;padding:6px 12px}
+h1,h2,h3,p{margin:0}
+h1,h2{line-height:1.07;letter-spacing:-.045em;text-wrap:balance}
+h1{font-size:clamp(34px,4.4vw,58px)}
+h2{font-size:clamp(28px,3.2vw,42px);color:var(--mint);margin:10px 0}
+h3{font-size:17px}
+p{color:var(--dim);max-width:62ch}
+.intro{padding:18px 0}
+.intro img{width:26%;max-width:270px}
+.intro p{margin-top:14px}
+input{width:1px;height:1px;position:absolute;clip-path:inset(50%);overflow:hidden}
+.controls{gap:0;border-bottom:1px solid var(--line)}
+label{cursor:pointer}
+.controls label{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 4px;border-bottom:2px solid transparent;color:var(--dim)}
+label:hover,summary:hover{color:white;background:var(--panel)}
+label b{font:13px Jet,monospace;color:inherit}
+.stage{display:none}
+{% for step in steps %}
+#s{{loop.index}}:checked ~ .controls label[for=s{{loop.index}}]{color:var(--mint);border-color:currentColor;background:#10221f}
+#s{{loop.index}}:focus-visible ~ .controls label[for=s{{loop.index}}]{outline:2px solid var(--mint);outline-offset:-3px}
+#s{{loop.index}}:checked ~ #stage{{loop.index}}{display:block}
+{% endfor %}
+.outcome{padding:26px 0;display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
+.time{justify-content:flex-start;color:var(--dim);gap:16px}
+.warn{color:var(--amber)}
+.source{padding:18px 20px;border-left:2px solid #3f5862;background:var(--panel);overflow-wrap:anywhere}
+.source strong,.source code{display:block}
+.source strong{font-size:19px;margin:7px 0}
+.source code+code{margin-top:8px;color:#edf7f9}
+.row{display:grid;grid-template-columns:16% 1fr minmax(165px,23%);padding:16px 0;gap:20px;border-top:1px solid var(--line)}
+.row code{text-align:right}
+.actions{margin:20px 0;justify-content:flex-end}
+.actions label{min-height:44px;padding:11px 18px;font-size:15px;border-radius:7px;border:1px solid var(--line)}
+.actions label:last-child{background:var(--mint);color:#071a14;font-weight:700}
+.actions label:last-child:hover{background:#b1ffe9}
+footer{align-items:flex-start;flex-wrap:wrap;font-size:14px;padding:20px 0 30px;border-top:1px solid var(--line)}
+footer p{max-width:76ch}
+summary{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:780px){
+  body{padding:0 5%}
+  .outcome{grid-template-columns:1fr;gap:18px;padding:22px 0}
+  .intro{padding:26px 0}
+  .row{grid-template-columns:auto 1fr;gap:6px 12px}
+  .row p{grid-row:2;grid-column:1/-1;font-size:15px}
+  .source{padding:14px 16px}
+  .controls label{flex-direction:column;gap:4px;font-size:14px}
+  .brand{font-size:18px;gap:7px}
+  .brand img{width:26px}
+  header small{font-size:11px;padding:4px 7px}
+}
+@media(max-width:560px){
+  .intro{display:block;position:relative}
+  .intro img{position:absolute;right:-8px;top:12px;width:34%}
+  h1{max-width:68%;font-size:clamp(30px,7.8vw,36px)}
+  .intro p{font-size:15px}
+  .controls label{font-size:clamp(11px,3.35vw,14px);padding:10px 2px}
+  small,.time,code{font-size:12px}
+  .actions label{padding:11px 13px}
+  .actions{gap:8px}
+}
+@media(max-width:370px){
+  header{gap:6px;padding:14px 0}
+  .brand{font-size:16px;gap:5px;white-space:nowrap}
+  .brand img{width:22px}
+  header small{font-size:10px;letter-spacing:.02em;padding:4px 6px;white-space:nowrap}
+}
+</style>
+</head>
+<body>
+<header><div class="brand"><img alt="" src="data:image/svg+xml;base64,{{mark}}">Ryvex Watch</div><small>Synthetic replay</small></header>
+<main>
+  <div class="intro">
+    <div><h1>One watch, two inboxes</h1>
+    <p>Follow a Windows upgrade from the first check to a correction. Pick a step to see what each person learns.</p></div>
+    <img alt="Kestrel crawler" src="data:image/svg+xml;base64,{{crawler}}">
+  </div>
+  <div role="radiogroup" aria-label="Replay step">
+    {% for step in steps %}
+    <input type="radio" name="stage" id="s{{loop.index}}" aria-labelledby="step{{loop.index}}" aria-controls="stage{{loop.index}}" {{'checked' if loop.first}}>
+    {% endfor %}
+    <div class="controls">
+      {% for step in steps %}<label id="step{{loop.index}}" for="s{{loop.index}}"><b>0{{loop.index}}</b> {{step.label}}</label>{% endfor %}
+    </div>
+    {% set stories = [
+      ('Waiting for a wheel', 'The newest release has a source archive only. The first scan sets a baseline, so nobody gets an alert.'),
+      ('A wheel appears', 'A new file matches the target. Kestrel waits for a second successful check before telling either person.'),
+      ('Last blocker cleared', 'The registry confirms the same file after 30 minutes. A matching filename is a reason to retry the build. Installation can still fail.'),
+      ('A follower reports a problem', 'The follower records a retry and separately flags the shared result. The operator previews a correction while the listing stays visible.'),
+      ('The shared result is withdrawn', 'In this exercise, the operator confirms a target error. The original alert shows a warning and the follower receives a correction.')
+    ] %}
+    {% for step in steps %}
+    {% set n = loop.index %}
+    <section id="stage{{n}}" class="stage" aria-labelledby="title{{n}}">
+      <div class="outcome">
+        <div>
+          <div class="time">+{{step.minutes//60}}h {{'%02d'|format(step.minutes%60)}}m · {{step.observations}} shared check{{'s' if step.observations!=1}}</div>
+          <h2 id="title{{n}}" class="{{'warn' if n in [1,4,5]}}">{{stories[loop.index0][0]}}</h2>
+          <p>{{stories[loop.index0][1]}}</p>
+        </div>
+        <div class="source">
+          <small>Simulated PyPI · serial {{step.serial}}</small>
+          <strong>{{project}} · {{'Under review' if step.reports else 'Corrected' if step.sent else badges[step.status]}}</strong>
+          <code>{{target}}</code>
+          {% if step.sent %}<code>{{step.reason}}</code>{% else %}<code>{{step.file or 'No matching wheel'}}</code>{% endif %}
+        </div>
+      </div>
+      <div class="row"><h3>Creator</h3>
+        <p>{% if step.sent %}The private mission stays active. Recheck its result independently.
+        {% elif step.creator %}The original private mission gets its own alert.
+        {% else %}The private mission and the approved copy share a registry check.{% endif %}</p>
+        <code>{{step.creator}} private alert{{'s' if step.creator!=1}}</code>
+      </div>
+      <div class="row"><h3>Follower</h3>
+        <p>{% if not step.following %}The subscription ends. The earlier decision is excluded from pilot metrics.
+        {% elif step.decision %}Private answer · {{step.decision}}. The report is visible on the shared watch.
+        {% elif step.reader %}The alert links to the approved copy and its recorded file.
+        {% else %}Subscribed to the reviewed copy. The creator’s private title stays hidden.{% endif %}</p>
+        <code>{{step.reader}} inbox item{{'s' if step.reader!=1}}</code>
+      </div>
+      <div class="row"><h3>Operator</h3>
+        <p>{% if step.sent %}The operator records the reason and delivery count.
+        {% elif step.reports %}The preview shows {{step.preview}} new correction notice{{'s' if step.preview!=1}}. Applying it requires a separate command.
+        {% else %}The copy is {{step.listing}}. No evidence reports are open.{% endif %}</p>
+        <code>{% if step.sent %}{{step.sent}} correction sent{% else %}{{step.reports}} open report{{'s' if step.reports!=1}}{% endif %}</code>
+      </div>
+      <div class="actions" aria-hidden="true">
+        {% if not loop.first %}<label for="s{{n-1}}">← Back</label>{% endif %}
+        <label for="s{{1 if loop.last else n+1}}">{{'Restart' if loop.last else 'Next · ' ~ steps[n].label}} →</label>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</main>
+<footer>
+<p>Offline simulation. All accounts, files, times and review decisions are scripted. The worker and inbox run in a temporary database. No messages are sent.</p>
+<details><summary>Licenses</summary><pre>{{licenses}}</pre></details>
+</footer>
+</body>
+</html>

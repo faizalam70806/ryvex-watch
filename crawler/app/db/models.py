@@ -153,6 +153,7 @@ class Notice(Base):
     seen: Mapped[float | None] = col(Float)
     decision: Mapped[str | None] = col(String(16))
     decided: Mapped[float | None] = col(Float)
+    corrected: Mapped[float | None] = col(Float)
     __table_args__ = (UniqueConstraint("owner", "dedupe"),)
 
 
@@ -190,6 +191,18 @@ class Publication(Base):
     created: Mapped[float] = col(Float)
     published: Mapped[float | None] = col(Float)
     monitor: Mapped[str | None] = col(ForeignKey("missions.id"), unique=True)
+
+
+class Correction(Base):
+    """Operator record. Removal of the shared copy on account erasure removes this too."""
+
+    __tablename__ = "corrections"
+    publication: Mapped[str] = col(ForeignKey("publications.id", ondelete="CASCADE"), primary_key=True)
+    change: Mapped[int] = col(ForeignKey("changes.id"))
+    reason: Mapped[str] = col(String(16))
+    created: Mapped[float] = col(Float)
+    affected: Mapped[int] = col(Integer)
+    sent: Mapped[int] = col(Integer)
 
 
 class Follow(Base):

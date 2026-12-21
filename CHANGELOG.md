@@ -1,5 +1,13 @@
 # Ryvex Watch changelog
 
+## v0.18-local · Shared alert evidence and corrections · 21 December 2026
+
+- Inbox alerts now show the original rule, file, check times and registry serials. Added private links to individual alerts, reversible read status and filtered pagination.
+- Operators can [preview and apply a correction](crawler/docs/CORRECTIONS.md) for a substantiated evidence report. The operation withdraws one listing, marks the affected items and notifies eligible recipients once. Corrected alerts are excluded from pilot metrics.
+- Added migration 009 with an operator-only correction history. Account erasure removes related shared records. Back up before upgrading, apply the new policies and use matching web and worker builds.
+- Added a [five-step offline walkthrough](previews/replay-v0.18.md) and synthetic tests covering the 008 upgrade, scoped redaction, rollback, concurrent retries, browser interaction and delivery to a large group.
+- This local checkpoint leaves real Google consent, external hosting and participant validation open.
+
 ## v0.17-rc1 · Local candidate · 21 December 2026
 
 - Added a [development handoff](DEVELOPMENT_HANDOFF.md) so a fresh clone carries the product scope, tests, architecture and open launch decisions.

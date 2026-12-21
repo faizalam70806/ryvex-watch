@@ -59,7 +59,7 @@ def test_thousand_subscriptions(pair, scheduler):
     from sqlalchemy import event, insert
 
     from app.db.models import Follow, Member
-    from app.domain import community, members
+    from app.domain import community, corrections, members, trust
 
     store, _ = pair
     with store.write() as s:
@@ -116,6 +116,44 @@ def test_thousand_subscriptions(pair, scheduler):
             len(n.items) == 1 and n.items[0]["mission"] == (m.id if who == curator else pub.id)
             for who, n in rows.items()
         )
+        assert s.scalar(select(func.count(Observation.id))) == 3
+
+    # After the alert one person mutes and another leaves. They keep an annotation
+    # on the old record. Neither receives a fresh notification.
+    with store.write() as s:
+        reporter = actors[1]
+        s.add(Member(handle="reviewer", workspace=reporter, verified=True, created=100))
+        s.flush()
+        reference = trust.card(s, community.listed(s, pub.id), reporter)["changes"][0]["reference"]
+        trust.respond(s, pub.id, reference, reporter, "wrong", 23510)
+        community.subscribe(s, actors[2], pub.id, "mute", 23510)
+        community.subscribe(s, actors[3], pub.id, "unfollow", 23510)
+        s.flush()
+        (report,) = trust.reports(s)
+    counts.update(reads=0, inserts=0)
+    event.listen(store.engine, "before_cursor_execute", record)
+    started = perf_counter()
+    try:
+        with store.write() as s:
+            outcome = corrections.correct(s, report["response"], pub.id, "file", 23520, apply=True)
+    finally:
+        event.remove(store.engine, "before_cursor_execute", record)
+    print(
+        {
+            "simulation": True,
+            "corrected": outcome["original_alerts"],
+            "sent": outcome["new_correction_notices"],
+            "correction_ms": round(1000 * (perf_counter() - started), 1),
+            **counts,
+        }
+    )
+    assert 0 < counts["reads"] <= 2 and 0 < counts["inserts"] <= 5
+    assert outcome["original_alerts"] == 990 and outcome["new_correction_notices"] == 988
+    with store.sessions() as s:
+        original = set(s.scalars(select(Notice.owner).where(Notice.corrected.is_not(None))))
+        updated = set(s.scalars(select(Notice.owner).filter_by(kind="correction")))
+        assert original == set(rows) - {curator}
+        assert updated == original - {actors[2], actors[3]}
         assert s.scalar(select(func.count(Observation.id))) == 3
 
 

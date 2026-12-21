@@ -16,6 +16,7 @@ PROTECTED = (
     "publications",
     "follows",
     "feedback",
+    "corrections",
     "credentials",
     "identities",
     "login_flows",
@@ -50,6 +51,8 @@ def verify_web(store):
              AND NOT pg_has_role(current_user,'ryvex_worker','MEMBER')
              AND NOT has_function_privilege(current_user,'public.ryvex_purge_next()','EXECUTE')
              AND NOT has_schema_privilege(current_user,'public','CREATE')
+             AND NOT has_any_column_privilege(current_user,'public.corrections','SELECT,INSERT,UPDATE')
+             AND NOT has_table_privilege(current_user,'public.corrections','DELETE')
              AND NOT has_table_privilege(current_user,'public.credentials','SELECT')
              AND NOT has_table_privilege(current_user,'public.registry','UPDATE')
              AND NOT has_table_privilege(current_user,'public.erasures','SELECT')
@@ -81,6 +84,8 @@ def verify_worker(store):
               AND NOT pg_has_role(current_user,'ryvex_app','MEMBER')
               AND NOT pg_has_role(current_user,'ryvex_web','MEMBER')
               AND NOT has_schema_privilege(current_user,'public','CREATE')
+             AND NOT has_any_column_privilege(current_user,'public.corrections','SELECT,INSERT,UPDATE')
+             AND NOT has_table_privilege(current_user,'public.corrections','DELETE')
               AND NOT has_any_column_privilege(current_user,'public.credentials','SELECT')
               AND NOT has_any_column_privilege(current_user,'public.identities','SELECT')
               AND NOT has_any_column_privilege(current_user,'public.members','SELECT')

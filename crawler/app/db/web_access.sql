@@ -112,6 +112,9 @@ ALTER TABLE public.revisions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.requirements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.changes ENABLE ROW LEVEL SECURITY;
+-- Trusted operator only. No permissive policies for web or scheduler.
+ALTER TABLE public.corrections ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.corrections FROM PUBLIC, ryvex_web, ryvex_worker;
 ALTER TABLE public.notices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.publications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.follows ENABLE ROW LEVEL SECURITY;

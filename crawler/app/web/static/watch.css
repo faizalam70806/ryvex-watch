@@ -161,3 +161,30 @@ main,footer{width:min(1100px,90%);margin:0 auto}main{flex:1;padding:clamp(26px,5
   .starter .actions{gap:4px;flex-direction:column;align-items:stretch;text-align:center}
   .starter .actions a{justify-content:center}
 }
+
+.mail-filters{display:flex;flex-wrap:wrap;gap:6px 24px;height:auto;border-bottom:1px solid var(--line)}
+.mail-filters a{padding:10px 0;height:auto;min-height:44px}
+.notice{align-items:flex-start;gap:20px}
+.notice>div{flex:1;overflow-wrap:anywhere}
+.notice>form button{white-space:nowrap}
+.notice .receipt{margin-top:6px;max-width:830px}
+.notice .receipt summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;color:#d3e0e4}
+.notice .receipt summary::after{content:"+";color:var(--mint)}
+.notice .receipt[open] summary::after{content:"−"}
+.notice .receipt[open]{background:transparent}
+.receipt-body,.retraction{font-size:14px;padding-bottom:16px}
+.receipt-body>p{margin:0 0 8px}
+.snapshots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.snapshots section{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.snapshots h3{font-size:17px;margin:6px 0}
+.snapshots small,.retraction small{display:block;font-size:12px}
+.snapshots p+small,.retraction small,.retraction a{display:block;margin-top:12px}
+.retraction{margin-top:16px;padding:16px;border-left:3px solid var(--amber);background:#201b15;max-width:670px}
+.retraction strong{color:var(--amber)}
+.retraction p{color:#dcd6cc}
+@media(max-width:760px){
+  .notice{flex-direction:column;gap:12px}
+  .notice>div{width:100%}
+  .snapshots{grid-template-columns:1fr}
+  .mail-filters{gap:0 16px}
+}

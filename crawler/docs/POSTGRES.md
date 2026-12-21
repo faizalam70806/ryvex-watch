@@ -15,6 +15,8 @@ The runner creates a temporary cluster beneath a private directory in /tmp, enab
 
 ## Local Compose installation
 
+Revision 009 adds a nullable correction timestamp on notices and an operator-only corrections table. Before upgrading a populated installation, back it up and test a restore. Stop the prior services, keep the existing credentials and volume, run the new migration with both runtime policies and restart the matching web and worker versions. Neither runtime can read or edit the operator ledger. Existing answers and read times are retained. After a correction has been applied, rolling back only the schema would leave incompatible JSON in historical notices. Use a tested matching backup for rollback and account for later changes.
+
 For fresh volumes follow the [pilot instructions](PILOT.md). PostgreSQL initializes four distinct credentials. The migration service receives the application owner password. The web and scheduler containers receive only their own runtime passwords. The database container needs all four for bootstrap. The web listener maps to [the pilot login](http://127.0.0.1:8182/login). The database has no published port.
 
 For upgrades from v0.6, stop the web and worker services and rebuild with the same project and volume. Run the migration with both runtime policies before starting the new web server and worker. The previous grants do not cover the new inbox fields.

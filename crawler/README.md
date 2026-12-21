@@ -21,6 +21,8 @@ Open [Crawler status](http://127.0.0.1:8180/status) to inspect the worker heartb
 3. Choose **Compare targets** to see all four Windows and Python combinations using the same observation per package. Copy the rules to a new target without editing the original. Choose **Open network**. Watch the animated Kestrel visit just those packages or click a node. Drag to orbit, scroll to zoom, use the four corners for an overview. Space pauses playback and R restarts. Playback speed never changes the scheduler.
 4. The inbox starts empty. [Run an isolated example](http://127.0.0.1:8180/replay) to see a late upload, an outage and a confirmed change without adding test data to the workspace.
 
+Expand **Evidence** on an alert to compare the two recorded results. Filter unread items, unanswered alerts or corrections. Try [a shared watch offline](docs/CORRECTIONS.md) to see an operator review, a follow and an inbox correction without a real account.
+
 Use [Ask Kestrel](docs/QUESTIONS.md) inside a saved mission to inspect blockers, confirmed changes and alternative targets. Start the interactive patrol at a blocker or review a separate watch for that release.
 
 ### When a scan fails

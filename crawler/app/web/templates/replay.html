@@ -3,6 +3,12 @@
 <a href="/inbox" class="back">← Inbox</a>
 <section class="heading"><div><p class="kicker">Synthetic replay · offline</p><h1>When a wheel arrives late</h1>
 <p class="desc">Two example missions share a package. This simulation runs the real decision rules in a temporary database. It never writes to your inbox or contacts PyPI.</p></div></section>
+{% if signed_in %}
+<div class="actions">
+  <a class="button" href="/replay/community">Explore a simulated shared watch →</a>
+  <a href="/replay/community?download=true">Download offline replay</a>
+</div>
+{% endif %}
 <h2>Replay timeline</h2>
 <p class="help">Elapsed time is simulated. Expand a step to inspect the decision.</p>
 <div class="evidence">

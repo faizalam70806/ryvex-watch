@@ -1,4 +1,4 @@
-# Private staging rehearsal · v0.17 development
+# Private staging rehearsal · v0.18 local beta
 
 Run these checks before asking a tester to sign in. They use generated configuration, synthetic participants and short-lived local services. The default SQLite operator service on port 8180 is outside this environment.
 
@@ -32,8 +32,8 @@ For a future dedicated server, see [Google setup and the restricted host rendere
 With the prerequisites above and the optional browser package below, run these commands from `crawler/`. Choose a new filename for the ZIP.
 
 ```sh
-python bundle.py ../Ryvex-Watch-v0.17-rc1.zip
-python verify_release.py --archive ../Ryvex-Watch-v0.17-rc1.zip --staging --browser /usr/bin/brave-browser
+python bundle.py ../Ryvex-Watch-v0.18-local.zip
+python verify_release.py --archive ../Ryvex-Watch-v0.18-local.zip --staging --browser /usr/bin/brave-browser
 ```
 
 Without `--archive`, the verifier builds a temporary candidate. It compares all member names and bytes with the local distribution manifest, rejects extra and duplicate entries, and checks relative Markdown file links. It copies the matching bytes to a temporary directory and tests there. It clears inherited Ryvex, PostgreSQL, pytest and Alembic overrides for child processes. Use a clean virtual environment and trusted checkout. The ZIP contains the application distribution. Root planning and handoff documents stay in Git.

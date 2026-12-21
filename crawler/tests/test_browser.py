@@ -13,7 +13,9 @@ from test_beta import AUTH, CALLBACK, FLOW, ORIGIN, SESSION, invitation
 from test_edge import HOST, local_edge
 
 from app.db.models import Identity, Member, Notice, Publication
-from app.domain import community, members
+from app.domain import community, corrections, members, trust
+from app.domain.catalog import DEFAULT, Plan
+from app.domain.missions import save
 from app.jobs.worker import claim, finish
 from app.sources.pypi import SourceError
 
@@ -254,6 +256,23 @@ def scenario(browser, owner, google, scheduler):
         assert page.locator("article.notice").count() == (0 if page is guest else 1)
     assert PRIVATE in creator.locator("body").inner_text()
     assert PRIVATE not in reader.content() and PUBLIC in reader.locator("body").inner_text()
+    for page in (creator, reader):
+        receipts = page.locator("details.receipt")
+        assert receipts.count() == (2 if page is creator else 1)
+        for receipt in receipts.all():
+            receipt.locator("summary").click()
+            facts = receipt.locator(".snapshots").inner_text()
+            assert "numpy-1.0-py3-none-any.whl" in facts
+            assert "PyPI serial 1" in facts and "PyPI serial 3" in facts
+            fits(page)
+        assert ("numpy==1.0" in page.locator("body").inner_text()) == (page is creator)
+    reader.get_by_role("link", name="Unread", exact=True).click()
+    reader.get_by_role("button", name="Mark read").click()
+    reader.get_by_text("No unread alerts", exact=True).wait_for()
+    reader.get_by_role("link", name="No decision", exact=True).click()
+    reader.get_by_role("button", name="Mark unread").click()
+    reader.get_by_role("button", name="Mark read").wait_for()
+    reader.get_by_role("link", name="All alerts", exact=True).click()
     reader.locator("details.decision summary").click()
     reader.locator('button[value="retry"]').click()
     reader.locator('button[value="retry"][aria-pressed="true"]').wait_for(state="attached")
@@ -266,6 +285,54 @@ def scenario(browser, owner, google, scheduler):
     assert reader.reload().status == 404
     reader.goto(ORIGIN + "/inbox")
     assert PUBLIC not in reader.content()
+
+
+def correction_workflow(browser, owner, google, scheduler):
+    # Exercise the review gate and correction via the restricted HTTPS web role.
+    page = sign_in(browser, owner, google, "reporter", 320)
+    base = time.time() - 24000
+    with owner.write() as s:
+        trust.verify(s, "reporter", True)
+        members.issue(s, "editor", base)
+        s.flush()
+        curator = s.get(Member, "editor").workspace
+        private = save(s, curator, Plan(PRIVATE, DEFAULT, {"numpy": ""}), base, "demo")
+        pub = community.submission(s, curator, private.id, PUBLIC, 1, base)
+        community.decide(s, pub.id, "approve", base)
+    listing = ORIGIN + "/watch/" + pub.id
+    page.goto(listing)
+    page.get_by_role("button", name="Follow", exact=True).click()
+    page.get_by_role("button", name="Unfollow", exact=True).wait_for()
+    for seconds, reply in [
+        (0, result("1.0.tar.gz")),
+        (21600, result("1.0-py3-none-any.whl", serial=2)),
+        (23400, result("1.0-py3-none-any.whl", serial=3)),
+    ]:
+        stamp = base + seconds
+        assert finish(scheduler, claim(scheduler, stamp), stamp, reply=reply)
+    page.goto(ORIGIN + "/inbox")
+    page.locator("details.receipt summary").click()
+    fits(page)
+    page.get_by_role("link", name=PUBLIC, exact=False).click()
+    page.get_by_role("button", name="Evidence looks wrong").click()
+    page.get_by_text("Evidence reported for review", exact=False).wait_for()
+    with owner.write() as s:
+        (row,) = trust.reports(s)
+        delivery = corrections.correct(s, row["response"], pub.id, "file", time.time(), apply=True)
+        assert delivery["new_correction_notices"] == 1
+    assert page.goto(listing).status == 404
+    page.goto(ORIGIN + "/inbox")
+    page.get_by_role("link", name="Corrections", exact=True).click()
+    page.get_by_role("heading", name="Evidence correction").wait_for()
+    assert page.locator("article.notice").count() == 2
+    assert PUBLIC not in page.content() and PRIVATE not in page.content()
+    assert "numpy-1.0" not in page.content() and pub.id not in page.content()
+    fits(page)
+    page.get_by_role("link", name="Original alert", exact=False).click()
+    page.get_by_text("Corrected ·", exact=True).wait_for()
+    assert page.locator("article.notice").count() == 1
+    assert not page.locator("details.decision").count()
+    fits(page)
 
 
 def outage(browser, owner, google, scheduler):
@@ -339,7 +406,7 @@ def outage(browser, owner, google, scheduler):
         assert not list(s.scalars(select(Notice)))
 
 
-@pytest.mark.parametrize("workflow", [membership, scenario, outage])
+@pytest.mark.parametrize("workflow", [membership, scenario, correction_workflow, outage])
 @pytest.mark.skipif(not BROWSER or os.getenv("RYVEX_EDGE_TEST") != "1", reason="opt-in Chromium check")
 def test_browser_workflow(beta, scheduler, tmp_path, workflow):
     from cryptography import x509
@@ -452,3 +519,50 @@ def test_local_status_refresh(store, mission, tmp_path):
             server.should_exit = True
             thread.join(5)
             assert not thread.is_alive()
+
+
+@pytest.mark.skipif(not BROWSER, reason="opt-in Chromium check")
+def test_downloaded_community_replay_is_offline(tmp_path):
+    from playwright.sync_api import sync_playwright
+
+    from app.community_replay import render
+
+    offline = tmp_path / "replay.html"
+    offline.write_text(render(), encoding="utf-8")
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=BROWSER,
+            headless=True,
+            chromium_sandbox=True,
+            args=["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND"],
+        )
+        try:
+            page = browser.new_page(offline=True, java_script_enabled=False)
+            errors = []
+            requests = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+            page.on("request", lambda req: requests.append(req.url.split(":")[0]))
+            page.goto(offline.as_uri())
+            page.set_default_timeout(3000)
+            assert page.get_by_role("radio", name="02 Arrival", exact=True).count() == 1
+            for width in (1280, 375, 320):
+                page.set_viewport_size({"width": width, "height": 850})
+                for step in range(1, 6):
+                    panel = page.locator(f"#stage{step}")
+                    assert panel.is_visible() and page.locator(".stage:visible").count() == 1
+                    assert page.locator(".brand").bounding_box()["height"] < 35
+                    fits(page)
+                    if step == 3:
+                        assert "numpy-2.0" in panel.inner_text()
+                        page.screenshot(path=tmp_path / f"replay-{width}.png", full_page=True)
+                    panel.locator(".actions label").last.click()
+                assert page.locator("#stage1").is_visible()
+            page.locator("#s1").focus()
+            page.keyboard.press("ArrowRight")
+            assert page.locator("#stage2").is_visible()
+            page.keyboard.press("ArrowLeft")
+            assert page.locator("#stage1").is_visible()
+            assert not errors and set(requests) == {"file"}
+        finally:
+            browser.close()

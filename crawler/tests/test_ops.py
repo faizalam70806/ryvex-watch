@@ -153,3 +153,20 @@ def test_request_history_boundaries_and_invalid_payload(store):
         assert (
             sum(r["total"] for r in rows) == sum(metrics(s, now)["source_requests_24h"].values()) == 5
         )
+
+
+def test_community_replay_uses_disposable_storage(monkeypatch, tmp_path):
+    from app.community_replay import replay as community_replay
+
+    sentinel = tmp_path / "must-not-exist.sqlite3"
+    monkeypatch.setenv("RYVEX_DATABASE_URL", "sqlite:///" + str(sentinel))
+    steps = community_replay()
+    assert not sentinel.exists()
+    assert [s["observations"] for s in steps] == [1, 2, 3, 3, 3]
+    assert [s["serial"] for s in steps] == [1, 2, 2, 2, 2]
+    assert [s["reader"] for s in steps] == [0, 0, 1, 1, 2]
+    assert [s["creator"] for s in steps] == [0, 0, 1, 1, 1]
+    assert steps[1]["status"] == "pending"
+    assert steps[3]["reports"] == steps[3]["preview"] == steps[4]["sent"] == 1
+    assert steps[3]["following"] and steps[3]["decision"] == "Retried the build"
+    assert not steps[4]["following"] and steps[4]["listing"] == "withdrawn"

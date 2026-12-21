@@ -2,6 +2,13 @@
 
 Tested locally on 20–21 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
 
+## v0.18-local · 21 December 2026
+
+- Local rehearsal only. No participant, live identity provider, production ingress or commercial result is represented here. A new restricted browser workflow exercised a follower report, trusted correction, historical redaction and the return link at 320 pixels.
+- In one disposable PostgreSQL run, 1,000 synthetic followers included ten initially muted. The 990 deliveries were annotated. One later mute and one departure left 988 eligible follow-up recipients. A single notice lookup and a single batched insert were observed for corrections, in addition to updates and other queries. The local correction transaction took 186.9 ms in that run. It holds the writer lock, so measure again with realistic history before increasing cohort size.
+- The saved community walkthrough exercised all five states at 320, 375 and 1280 pixels in an offline Chromium profile with JavaScript disabled. Its file request was the only network event observed. The synthetic roles and package decisions never enter the selected application database.
+- Use the [staging commands](STAGING.md) to rerun the full verification. The repository handoff records the final portable archive digest and suite counts. The v0.17 disconnected VM results below apply to that older build.
+
 ## v0.17-rc1 · 21 December 2026
 
 - The [Google secret change](HOSTED.md) used two synthetic credentials for one client. In an isolated PostgreSQL test, a member created a private mission, signed out and signed in through a freshly configured application with no new invitation. The same private mission opened and one linked identity remained.

@@ -1,21 +1,89 @@
-{% extends "base.html" %}{% block title %}Inbox{% endblock %}
-{% block main %}<div class="heading"><div><p class="kicker">02 / Confirmed changes</p><h1>Inbox</h1></div><a class="button" href="/replay">See a simulated alert →</a></div>
+{% extends "base.html" %}
+{% block title %}Inbox{% endblock %}
+{% macro receipt(item) %}
+{% set proof = item.evidence %}
+<details class="receipt">
+  <summary>Evidence · {{badges.get(proof.before.status, 'Unknown')}} → {{badges.get(proof.after.status, 'Unknown')}}</summary>
+  <div class="receipt-body">
+    <p>Revision {{item.revision}} · <code>{{item.project}}{{proof.after.rule or ''}}</code> · {{targets[item.target]}}</p>
+    <div class="snapshots">
+      {% for label,side in [('Before', proof.before), ('Confirmed', proof.after)] %}
+      <section>
+        <small>{{label}} · PyPI serial {{side.serial if side.serial is not none else '—'}}</small>
+        <h3>{{side.version or 'No release'}} · {{badges.get(side.status, 'Unknown')}}</h3>
+        {% if side.file %}<code>{{side.file}}</code>{% endif %}
+        {% if side.requires %}<p>Requires Python <code>{{side.requires}}</code></p>{% endif %}
+        <p>{{side.reason or 'No earlier result recorded.'}}</p>
+        <small>Checked {{side.checked|stamp}}</small>
+      </section>
+      {% endfor %}
+    </div>
+    <p>Confirmed {{proof.confirmed|stamp}}. This snapshot describes file availability at that time. A matching wheel can still fail to install.</p>
+    <a href="https://pypi.org/project/{{item.project}}/#files" rel="noreferrer">Check current files on PyPI ↗</a>
+  </div>
+</details>
+{% endmacro %}
+{% block main %}
+<div class="heading">
+  <div><p class="kicker">02 / Confirmed changes</p><h1>Inbox</h1></div>
+  <a class="button" href="/replay">See a simulated alert →</a>
+</div>
+{% if alert %}
+<a class="back" href="/inbox">← All alerts</a>
+{% else %}
+<nav class="mail-filters" aria-label="Filter alerts">
+  {% for key,label in views.items() %}<a href="/inbox{{query(key)}}" {{'aria-current=page' if view==key}}>{{label}}</a>{% endfor %}
+</nav>
+{% endif %}
+{% set headings = {'ready':'Last blocker cleared', 'withdrawn':'Files withdrawn', 'regression':'Wheel match lost', 'correction':'Evidence correction'} %}
 {% for n in rows %}
-<article id="notice-{{n.id}}" class="notice {{'read' if n.seen}}">
-<div><h2>{{'Last blocker cleared' if n.kind=='ready' else 'Files withdrawn' if n.kind=='withdrawn' else 'Wheel match lost'}}</h2><p class="mono">{{n.created|stamp}}</p>
-{% for i in n["items"] %}<p>{% if not i.archived %}<a href="{% if i.public %}/watch/{{i.mission}}{% else %}/missions/{{i.mission}}?rev={{i.revision}}{% endif %}">{{i.name}} ↗</a>{% else %}{{i.name}} · Archived{% endif %} · {{i.project}} · {{targets[i.target]}}</p>{% endfor %}
-<details class="decision">
-<summary>{{('Your decision · ' ~ decisions[n.decision]) if n.decision else 'Did this alert change your plans?'}}</summary>
-<p>Optional and private. {% if beta %}Verified beta members’ answers contribute to the operator’s aggregate report.{% else %}This workspace is outside the beta metrics.{% endif %} Your answer doesn’t change the evidence or mark the alert read.</p>
-<form action="/inbox/{{n.id}}/decision{{('?before=' ~ before) if before}}" method="post">
-{% for key,label in decisions.items() %}<button name="choice" value="{{key}}" aria-pressed="{{'true' if n.decision==key else 'false'}}">{{label}}</button>{% endfor %}
-{% if n.decision %}<button name="choice" value="clear">Clear answer</button>{% endif %}
-</form>
-</details></div>
-{% if not n.seen %}<form action="/inbox/{{n.id}}/read{{('?before=' ~ before) if before}}" method="post"><button>Mark read</button></form>{% endif %}</article>
-{% else %}<section class="empty"><h2>No confirmed changes yet</h2><p>Your first checks set the baseline. When the last blocker clears or a match is lost, you’ll see it here. No email is sent.</p><a href="/missions">Review missions →</a></section>{% endfor %}
+<article id="notice-{{n.id}}" class="notice {{'read' if n.seen is not none}}">
+  <div>
+    <h2>{% if n.corrected is not none %}<span class="amber">Corrected · </span>{% endif %}{{headings.get(n.kind, 'Alert')}}</h2>
+    <p class="mono">{{n.created|stamp}} · {{'Read' if n.seen is not none else 'Unread'}}</p>
+    {% for i in n["items"] %}
+    {% if i.correction %}
+    <div class="retraction">
+      <strong>{{i.project}} · {{targets[i.target]}}</strong>
+      <p>{{reasons[i.correction.reason]}} Disregard this shared result. The operator withdrew the copy and ended its subscriptions.</p>
+      {% if n.kind=='correction' %}<a href="/inbox?alert={{i.correction.original}}">Original alert · {{i.correction.delivered|stamp}} →</a>
+      {% else %}<small>Corrected {{i.correction.at|stamp}}</small>{% endif %}
+    </div>
+    {% else %}
+    <p>{% if not i.archived %}<a href="{% if i.public %}/watch/{{i.mission}}{% else %}/missions/{{i.mission}}?rev={{i.revision}}{% endif %}">{{i.name}} ↗</a>{% else %}{{i.name}} · Archived{% endif %} · {{i.project}} · {{targets[i.target]}}</p>
+    {% if i.evidence %}{{ receipt(i) }}{% endif %}
+    {% endif %}
+    {% endfor %}
+    {% if n.corrected is not none %}
+    <p>A shared result in this alert was corrected. This alert is excluded from pilot metrics.</p>
+    {% if n.decision %}
+    <form class="actions" action="/inbox/{{n.id}}/decision{{suffix}}" method="post">
+      <span>Previous answer · {{decisions[n.decision]}}</span><button name="choice" value="clear">Clear answer</button>
+    </form>
+    {% endif %}
+    {% elif n.kind!='correction' %}
+    <details class="decision">
+      <summary>{{('Your decision · ' ~ decisions[n.decision]) if n.decision else 'Did this alert change your plans?'}}</summary>
+      <p>Optional and private. {% if beta %}Verified beta members’ answers contribute to the operator’s aggregate report.{% else %}This workspace is outside the beta metrics.{% endif %} Your answer doesn’t change the evidence or mark the alert read.</p>
+      <form action="/inbox/{{n.id}}/decision{{suffix}}" method="post">
+        {% for key,label in decisions.items() %}<button name="choice" value="{{key}}" aria-pressed="{{'true' if n.decision==key else 'false'}}">{{label}}</button>{% endfor %}
+        {% if n.decision %}<button name="choice" value="clear">Clear answer</button>{% endif %}
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  {% set toggle = 'unread' if n.seen is not none else 'read' %}
+  <form action="/inbox/{{n.id}}/{{toggle}}{{suffix}}" method="post"><button>Mark {{toggle}}</button></form>
+</article>
+{% else %}
+<section class="empty">
+  {% if before %}<h2>No older alerts in this view</h2>
+  {% elif view=='all' %}<h2>No confirmed changes yet</h2><p>Your first checks set the baseline. When the last blocker clears or a match is lost, you’ll see it here. No email is sent.</p><a href="/missions">Review missions →</a>
+  {% else %}<h2>{{{'unread':'No unread alerts', 'unanswered':'No alerts awaiting a decision', 'corrections':'No corrections'}[view]}}</h2><p><a href="/inbox">See all alerts →</a></p>{% endif %}
+</section>
+{% endfor %}
 {% if older or before %}<nav aria-label="Inbox pages" class="actions">
-{% if before %}<a class="button" href="/inbox">← Latest alerts</a>{% endif %}
-{% if older %}<a class="button" href="/inbox?before={{older}}">Older alerts →</a>{% endif %}
+  {% if before %}<a class="button" href="/inbox{{query(view)}}">← Latest alerts</a>{% endif %}
+  {% if older %}<a class="button" href="/inbox{{query(view,older)}}">Older alerts →</a>{% endif %}
 </nav>{% endif %}
 {% endblock %}

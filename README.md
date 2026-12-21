@@ -1,10 +1,16 @@
 # Ryvex Watch
 
-**v0.17-rc1** · Local beta candidate · Python package monitoring for Windows upgrades
+**v0.18-local** · Local beta candidate · Python package monitoring for Windows upgrades
 
 Kestrel checks public PyPI file metadata for the packages you need together. Choose a CPython version and a Windows architecture, inspect the evidence for each package, and follow confirmed changes in your inbox. A matching wheel is a reason to try a build. The application never downloads or installs the packages it monitors.
 
 ![Kestrel in the offline exercise with a simulated rate limit](previews/lab-wait-1280.png)
+
+## Explore the community workflow offline
+
+[Download the interactive replay](previews/Ryvex-Community-Replay.html) and open the saved file in a browser. It shows how a single package check serves a creator and a follower, how an alert is confirmed, and what happens after a human review. Every account and registry response in this walkthrough is synthetic. See the [phone and desktop previews](previews/replay-v0.18.md).
+
+In the application, open an inbox alert to compare the exact before and after evidence. Use **Unread**, **No decision** or **Corrections** to find the alerts you need. A verified follower can flag a discovery for [operator review](crawler/docs/CORRECTIONS.md).
 
 ## Start locally
 

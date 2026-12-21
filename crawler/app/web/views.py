@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import Integer, cast, func, select
 
-from app.db.models import Change, Event, Mission, Notice, Project, Publication, Registry
+from app.db.models import Change, Event, Mission, Notice, Project, Registry
 from app.domain.catalog import TARGETS
 from app.domain.missions import evidence, requirements, revision, summarize, unpack, visible_state
 
@@ -121,45 +121,6 @@ def history(s, r, limit=80):
             select(Change).filter_by(revision=r.id).order_by(Change.id.desc()).limit(limit)
         )
     ]
-
-
-def inbox(s, owner, before=0, limit=100):
-    notices = []
-    query = select(Notice).filter_by(owner=owner)
-    if before:
-        query = query.where(Notice.id < before)
-    for note in s.scalars(query.order_by(Notice.id.desc()).limit(limit)):
-        items = []
-        for item in note.items:
-            if item.get("public"):
-                public = s.get(Publication, item["mission"])
-                if public and public.state == "listed":
-                    items.append(dict(item, archived=False))
-                else:
-                    items.append(
-                        {
-                            "archived": True,
-                            "name": "Withdrawn copy",
-                            "project": item["project"],
-                            "target": item["target"],
-                        }
-                    )
-                continue
-            m = s.get(Mission, item["mission"])
-            if m and m.owner == owner:
-                items.append(dict(item, archived=m.archived))
-        notices.append(
-            {
-                "id": note.id,
-                "kind": note.kind,
-                "created": note.created,
-                "seen": note.seen,
-                "decision": note.decision,
-                "decided": note.decided,
-                "items": items,
-            }
-        )
-    return notices
 
 
 def compare(s, m, now):

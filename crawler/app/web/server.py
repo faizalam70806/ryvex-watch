@@ -20,11 +20,11 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.concurrency import run_in_threadpool
 
+from app.community_replay import render as render_community_replay
 from app.db.access import verify_web
-from app.db.models import Notice, Observation, Project, Registry, Workspace
+from app.db.models import Observation, Project, Registry, Workspace
 from app.db.session import LOCAL, ROOT, Store
 from app.domain import members as auth
-from app.domain import outcomes
 from app.domain.catalog import CADENCES, DEFAULT, PROJECTS, TARGETS, Plan
 from app.domain.community import rules_for_fork
 from app.domain.evaluate import BADGES
@@ -45,6 +45,7 @@ from app.replay import replay
 
 from . import answers, views
 from .limits import Windows
+from .mailbox import register_inbox
 from .pilot import install_routes
 
 HERE = Path(__file__).parent
@@ -599,49 +600,22 @@ def create_app(store=None, background=False, initialize=False, port=8180, member
 
     # A replay is fixed and isolated. Keep it off the live scheduler.
     cached_replay = lru_cache(maxsize=1)(replay)
+    community_demo = lru_cache(maxsize=1)(render_community_replay)
+
+    @app.get("/replay/community")
+    def replay_community(download: bool = False):
+        headers = (
+            {"Content-Disposition": 'attachment; filename="ryvex-community-replay.html"'}
+            if download
+            else {}
+        )
+        return HTMLResponse(community_demo(), headers=headers)
 
     @app.get("/replay")
     def demonstration(request: Request):
         return page(request, "replay", report=cached_replay())
 
-    @app.get("/inbox")
-    @app.get("/v1/me/inbox")
-    def mailbox(request: Request, before: int = 0):
-        before = integer(before)
-        with store.sessions() as s:
-            rows = views.inbox(s, request.state.owner, before, 101)
-        if request.url.path.startswith("/v1/"):
-            return rows[:100]
-        return page(
-            request,
-            "inbox",
-            rows=rows[:100],
-            before=before,
-            older=rows[99]["id"] if len(rows) > 100 else None,
-            decisions=outcomes.DECISIONS,
-        )
-
-    @app.post("/inbox/{key}/decision")
-    async def decision(request: Request, key: int, before: int = 0):
-        before = integer(before)
-        data = await payload(request)
-        with store.write() as s:
-            outcomes.respond(s, request.state.owner, integer(key), data.get("choice"), time.time())
-        return RedirectResponse(
-            ("/inbox?before=" + str(before) if before else "/inbox") + "#notice-" + str(key), 303
-        )
-
-    @app.post("/inbox/{key}/read")
-    def mark_read(request: Request, key: int, before: int = 0):
-        before = integer(before)
-        key = integer(key)
-        with store.write() as s:
-            note = s.get(Notice, key)
-            if not note or note.owner != request.state.owner:
-                raise LookupError()
-            note.seen = time.time()
-        return RedirectResponse("/inbox?before=" + str(before) if before else "/inbox", 303)
-
+    register_inbox(app, store, page, payload, integer)
     install_routes(app, store, page, payload, integer, members, cookie)
     if members:
         from .account import register_account

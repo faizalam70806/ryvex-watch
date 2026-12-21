@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from app.db.models import Identity, Member, Notice
 
+ALERT_KINDS = ("ready", "regression", "withdrawn")
 DECISIONS = {
     "retry": "Retried the build",
     "defer": "Deferred the upgrade",
@@ -20,6 +21,8 @@ def respond(s, owner, identifier, choice, now):
         raise LookupError()
     if not isinstance(choice, str) or choice not in (*DECISIONS, "clear"):
         raise ValueError("Choose a decision or clear your response.")
+    if note.kind not in ALERT_KINDS or (note.corrected is not None and choice != "clear"):
+        raise ValueError("This alert no longer accepts decisions.")
     selected = choice if choice != "clear" else None
     if note.decision != selected:
         note.decision = selected
@@ -37,7 +40,8 @@ def impact(s, now):
             Identity.disabled.is_(False),
             Identity.subject.is_not(None),
             Notice.created <= now,
-            Notice.kind.in_(("ready", "regression", "withdrawn")),
+            Notice.kind.in_(ALERT_KINDS),
+            Notice.corrected.is_(None),
         )
         .order_by(Notice.created, Notice.id)
     )

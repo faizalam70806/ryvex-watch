@@ -19,7 +19,7 @@ from app.db.models import (
     Revision,
     Workspace,
 )
-from app.domain import community, members
+from app.domain import community, corrections, members
 from app.domain.missions import Conflict, control
 
 
@@ -132,18 +132,15 @@ def export(s, owner, now):
         stmt = select(*(getattr(model, field) for field in columns.split())).where(condition)
         return [dict(row) for row in s.execute(stmt).mappings()]
 
-    notes = records(Notice, Notice.owner == owner, "id kind created seen items decision decided")
+    notes = records(
+        Notice, Notice.owner == owner, "id kind created seen items decision decided corrected"
+    )
     listed = set(s.scalars(select(Publication.id).filter_by(state="listed")))
     for note in notes:
         note["items"] = [
             item
             if not item.get("public") or item["mission"] in listed
-            else {
-                "archived": True,
-                "name": "Withdrawn copy",
-                "project": item["project"],
-                "target": item["target"],
-            }
+            else corrections.archived_item(item)
             for item in note["items"]
         ]
 

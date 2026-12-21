@@ -28,6 +28,8 @@ The integration runner creates and stops a disposable PostgreSQL cluster. Some t
 
 On 21 December 2026 the v0.18 rehearsal verified 170 release files and 72 relative documentation links. All seven original worker tests passed. SQLite passed 170 tests with 36 opt-in skips. The complete PostgreSQL run passed all 206 tests, including isolated HTTPS, simulated Google responses, Chromium and encrypted recovery. The three separate scale checks also passed. In the 1,000-follower scenario, 990 earlier deliveries were marked and 988 new notices reached still-eligible workspaces. See the [verification notes](crawler/docs/VERIFICATION.md).
 
+The final v0.18-local archive SHA-256 is `0aab779bcba847157f47ddb1830622b732478bd97a8626513465477949debecc` on Python 3.12 Linux. A separate disposable SQLite rehearsal used the v0.17-rc1 ZIP to create a mixed private and shared delivery, save a decision and flag the evidence. After backing up, the new ZIP migrated the copy to 009. A correction and second backup/restore retained the private evidence, read time, decision and ledger. The withdrawn title stayed hidden and prior credentials were absent.
+
 The release ZIP is built from `crawler/`. Local archives stay out of Git. The [community replay](previews/replay-v0.18.md) in the repository can be reproduced with `python -m app.community_replay` and a new output filename. The browser walkthrough uses simulated data only. The disconnected VM reboot and Docker rotation drill in the notes were last run for v0.17-rc1. This milestone did not rerun them or access a real Google client.
 
 ## Product and boundaries

@@ -1,0 +1,293 @@
+"""Opt-in real Chromium rehearsal. Only the temporary local test ingress resolves."""
+
+import base64
+import hashlib
+import os
+import time
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from conftest import result
+from sqlalchemy import select
+from test_beta import AUTH, CALLBACK, FLOW, ORIGIN, invitation
+from test_edge import HOST, local_edge
+
+from app.db.models import Notice, Publication
+from app.domain import community
+from app.jobs.worker import claim, finish
+from app.sources.pypi import SourceError
+
+BROWSER = os.getenv("RYVEX_TEST_BROWSER")
+PRIVATE = "Browser lab private"
+PUBLIC = "Shared wheel watch"
+
+
+def sign_in(browser, store, google, handle, width):
+    ctx = browser.new_context(viewport={"width": width, "height": 844}, service_workers="block")
+    page = ctx.new_page()
+    page.set_default_timeout(6000)
+    page.goto(ORIGIN + "/login")
+    assert page.locator("input[name=invitation]").count() == 1
+    page.locator("input[name=invitation]").fill(invitation(store, handle))
+    # Keep the authorization redirect inside the test. The web server still generates
+    # its real redirect. No Google page is loaded and no real accounts are involved.
+    with page.expect_response(ORIGIN + "/auth/start") as response:
+        page.locator(".google-signin").click(no_wait_after=True)
+    assert response.value.status == 303, (
+        response.value.status,
+        response.value.request.header_value("origin"),
+    )
+    redirect = response.value.headers["location"]
+    assert redirect.startswith(AUTH + "?")
+    query = parse_qs(urlsplit(redirect).query)
+    assert query["redirect_uri"] == [ORIGIN + CALLBACK]
+    # Use a fresh tab in the same profile for the simulated return. The
+    # deliberately unresolvable provider redirect cannot race the callback.
+    page.close()
+    page = ctx.new_page()
+    page.set_default_timeout(6000)
+    flow = next(c for c in ctx.cookies(ORIGIN) if c["name"] == FLOW)
+    assert flow["secure"] and flow["httpOnly"] and flow["sameSite"] == "Lax"
+    google.verifier = flow["value"]
+    google.nonce = query["nonce"][0]
+    google.claims = {"sub": "synthetic-" + handle}
+    page.goto(ORIGIN + CALLBACK + "?code=example&state=" + query["state"][0])
+    page.wait_for_url(ORIGIN + "/missions")
+    assert not any(c["name"] == FLOW for c in ctx.cookies(ORIGIN))
+    return page
+
+
+def fits(page):
+    page.evaluate("document.fonts.ready")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), page.url
+
+
+def blocker_workflow(page, private_url):
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(private_url)
+    page.locator('#ask a[href*="ask=blockers"]').click()
+    page.locator(".answer-row").wait_for()
+    fits(page)
+    page.emulate_media(reduced_motion="reduce")
+    page.get_by_text("Start patrol here", exact=False).click()
+    page.locator('#activityView[data-connected="true"]').wait_for()
+    assert page.locator("#card").is_hidden()
+    assert "Kestrel → numpy" in page.locator("#log").inner_text()
+    assert page.locator("#phase").inner_text() == "Paused"
+    page.locator("#speed").select_option("4")
+    page.locator("#play").click()
+    page.locator("#phase").get_by_text("Complete", exact=True).wait_for(timeout=14000)
+    assert "CACHE" in page.locator("#log").inner_text()
+    assert "GAP" in page.locator("#log").inner_text()
+    assert page.locator("#gaps").text_content() == "01"
+    fits(page)
+    page.get_by_role("button", name="Scan numpy", exact=True).click()
+    page.locator("#watchOne").click()
+    page.locator('#ask a[href*="strategy=exact"]').click()
+    assert page.locator('[name="rule-numpy"]').input_value() == "==1.0"
+    assert page.locator("[name=projects]:checked").count() == 1
+    page.locator("#builder button[type=submit]").click()
+    page.get_by_text("Share a copy", exact=True).wait_for()
+    assert page.url != private_url
+    page.goto(private_url)
+    page.get_by_text("Open network", exact=False).click()
+    page.locator('#activityView[data-connected="true"]').wait_for()
+    page.locator("#speed").select_option("4")
+    page.locator("#play").click()
+    page.locator("#phase").get_by_text("Complete", exact=True).wait_for(timeout=14000)
+    page.locator("#activityView").select_option("worker")
+    assert page.locator("#log .entry:visible").count() == 0
+    fits(page)
+
+
+def scenario(browser, owner, google, scheduler):
+    creator = sign_in(browser, owner, google, "creator", 1360)
+    reader = sign_in(browser, owner, google, "subscriber", 365)
+    guest = sign_in(browser, owner, google, "third-user", 768)
+    creator.goto(ORIGIN + "/missions/new?project=numpy")
+    creator.locator("#name").fill(PRIVATE)
+    creator.locator("#builder button[type=submit]").click()
+    creator.get_by_text("Share a copy", exact=True).wait_for()
+    private_url = creator.url
+    creator.get_by_text("Share a copy", exact=True).click()
+    creator.locator("[name=title]").fill(PUBLIC)
+    creator.locator("[name=reviewed]").check()
+    creator.locator("button.cta").click()
+    creator.wait_for_url(ORIGIN + "/sharing")
+    reader.goto(ORIGIN + "/discover")
+    assert PUBLIC not in reader.locator("body").inner_text()
+    with owner.write() as s:
+        copy = s.scalar(select(Publication).filter_by(state="pending"))
+        community.decide(s, copy.id, "approve", time.time())
+    reader.reload()
+    fits(reader)
+    reader.locator('a[href="/watch/' + copy.id + '"]').first.click()
+    assert PRIVATE not in reader.content()
+    with reader.expect_response(ORIGIN + "/watch/" + copy.id + "/follow") as posted:
+        reader.get_by_role("button", name="Follow", exact=True).click()
+    assert posted.value.status == 303, (posted.value.status, reader.locator("body").inner_text()[:120])
+    assert "Unfollow" in reader.locator("body").inner_text(), reader.locator("body").inner_text()[:180]
+    reader.get_by_role("button", name="Unfollow", exact=True).wait_for()
+    fits(reader)
+    response = guest.goto(private_url)
+    assert response.status == 404 and PRIVATE not in guest.content()
+    base = time.time() + 1
+    for stamp, reply in [
+        (base, result("1.0.tar.gz")),
+        (base + 21600, result("1.0-py3-none-any.whl", serial=2)),
+        (base + 23400, result("1.0-py3-none-any.whl", serial=3)),
+    ]:
+        job = claim(scheduler, stamp)
+        assert job and finish(scheduler, job, stamp, reply=reply)
+        if stamp == base:
+            blocker_workflow(creator, private_url)
+    assert not finish(scheduler, job, stamp, reply=reply)
+    changes = creator.locator('#log [data-origin="worker"][data-kind="confirmed"]')
+    changes.first.wait_for()
+    assert changes.count() == 1 and "numpy" in changes.first.inner_text()
+    creator.locator('#log [data-kind="ready"]').wait_for()
+    events = creator.locator("#log [data-event-id]").evaluate_all(
+        "rows => rows.map(row => Number(row.dataset.eventId))"
+    )
+    assert len(events) >= 3 and events == sorted(set(events))
+    assert creator.locator("#log .entry:visible").count() == len(events)
+    assert creator.locator("#log [data-origin=patrol]:visible").count() == 0
+    creator.locator("#activityView").select_option("patrol")
+    assert changes.first.is_hidden()
+    assert "CACHE" in creator.locator("#log").inner_text()
+    creator.locator("#activityView").select_option("all")
+    assert changes.first.is_visible()
+    network_url = creator.url
+    # A second tab pauses the same mission. Its live network must leave the
+    # active patrol view and the saved link must honor the new state.
+    other = creator.context.new_page()
+    other.goto(private_url)
+    other.get_by_role("button", name="Pause", exact=True).click()
+    other.get_by_role("button", name="Resume", exact=True).wait_for()
+    other.close()
+    creator.bring_to_front()
+    creator.wait_for_url(private_url)
+    creator.goto(network_url)
+    assert creator.url == private_url
+    creator.set_viewport_size({"width": 1360, "height": 844})
+    with owner.sessions() as s:
+        assert len(list(s.scalars(select(Notice)))) == 2
+    for page in (creator, reader, guest):
+        page.goto(ORIGIN + "/inbox")
+        fits(page)
+        assert page.locator("article.notice").count() == (0 if page is guest else 1)
+    assert PRIVATE in creator.locator("body").inner_text()
+    assert PRIVATE not in reader.content() and PUBLIC in reader.locator("body").inner_text()
+    reader.locator("details.decision summary").click()
+    reader.locator('button[value="retry"]').click()
+    reader.locator('button[value="retry"][aria-pressed="true"]').wait_for(state="attached")
+    reader.goto(ORIGIN + "/watch/" + copy.id)
+    assert "numpy-1.0-py3-none-any.whl" in reader.locator("body").inner_text()
+    creator.goto(ORIGIN + "/sharing")
+    creator.get_by_text("Withdraw", exact=True).click()
+    creator.get_by_role("button", name="Confirm withdrawal").click()
+    creator.get_by_text("withdrawn", exact=False).first.wait_for()
+    assert reader.reload().status == 404
+    reader.goto(ORIGIN + "/inbox")
+    assert PUBLIC not in reader.content()
+
+
+def outage(browser, owner, google, scheduler):
+    page = sign_in(browser, owner, google, "resilience", 375)
+    page.goto(ORIGIN + "/missions/new?project=numpy,pandas")
+    page.locator("#name").fill("Retry rehearsal")
+    page.locator("#builder button[type=submit]").click()
+    page.get_by_text("Share a copy", exact=True).wait_for()
+    private_url = page.url
+    base = time.time() + 1
+    first = claim(scheduler, base)
+    assert first.project == "numpy"
+    assert finish(scheduler, first, base, reply=result("1.0-py3-none-any.whl"))
+    second = claim(scheduler, base + 2)
+    assert second.project == "pandas"
+    assert finish(scheduler, second, base + 2, error=SourceError("PyPI HTTP 429", 429, 60))
+    page.locator('#results [data-state="error"]').wait_for()
+    assert "1 of 2 matched" in page.locator(".summary").inner_text()
+    page.emulate_media(reduced_motion="reduce")
+    page.clock.install()
+    page.add_init_script("Object.defineProperty(window,'EventSource',{value:undefined})")
+    scans = []
+
+    def observe(request):
+        url = urlsplit(request.url)
+        if url.path.startswith("/api/scan/"):
+            scans.append((url.path.split("/")[3], parse_qs(url.query).get("revision")))
+
+    page.on("request", observe)
+    page.get_by_text("Open network", exact=False).click()
+    page.locator('#activityView[title*="Polling"]').wait_for()
+    page.locator("#speed").select_option("4")
+    page.locator("#play").click()
+    page.get_by_role("button", name="Details", exact=True).wait_for(timeout=22000)
+    assert page.locator("#phase").inner_text() == "1 failed"
+    assert page.locator("#matched").inner_text() == "01"
+    assert page.locator("#gaps").inner_text() == "00"
+    page.locator("#play").click()
+    assert page.locator("#rescan").is_disabled()
+    assert "Retry after" in page.locator("#file").inner_text()
+    fits(page)
+    assert scans == [("numpy", ["1"]), ("pandas", ["1"])]
+    assert claim(scheduler, base + 58) is None
+    retry = claim(scheduler, base + 63)
+    assert retry.project == "pandas"
+    assert finish(scheduler, retry, base + 63, reply=result("1.0.tar.gz", name="pandas"))
+    # Advance the browser's monotonic retry timer without a real minute-long sleep.
+    page.clock.fast_forward(90000)
+    page.locator('#log [data-kind="fetch"]').wait_for()
+    page.clock.fast_forward(35000)
+    page.get_by_role("button", name="Retry 1", exact=True).click()
+    page.locator("#phase").get_by_text("Complete", exact=True).wait_for(timeout=14000)
+    assert scans == [("numpy", ["1"]), ("pandas", ["1"]), ("pandas", ["1"])]
+    assert page.locator("#matched").inner_text() == "01"
+    assert page.locator("#gaps").inner_text() == "01"
+    assert "Retrying 1 failed check" in page.locator("#log").inner_text()
+    assert "HTTP 429" in page.locator("#log").inner_text()
+    assert page.locator('#log [data-kind="fetch"]').count() == 1
+    page.goto(private_url)
+    page.locator("#connection").get_by_text("Polling · UTC", exact=True).wait_for()
+    assert page.locator('#results [data-state="gap"]').count() == 1
+    later = base + 21601
+    job = claim(scheduler, later)
+    assert job.project == "numpy"
+    assert finish(scheduler, job, later, error=SourceError("Synthetic timeout"))
+    page.clock.fast_forward(61000)
+    page.clock.fast_forward(500)
+    page.locator("#events").get_by_text("numpy · Synthetic timeout", exact=True).wait_for()
+    assert page.locator('#results [data-state="error"]').count() == 1
+    with owner.sessions() as s:
+        assert not list(s.scalars(select(Notice)))
+
+
+@pytest.mark.parametrize("workflow", [scenario, outage])
+@pytest.mark.skipif(not BROWSER or os.getenv("RYVEX_EDGE_TEST") != "1", reason="opt-in Chromium check")
+def test_browser_workflow(beta, scheduler, tmp_path, workflow):
+    from cryptography import x509
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    from playwright.sync_api import sync_playwright
+
+    owner, _, google, app = beta
+    listener = {}
+    with local_edge(tmp_path, app, listener), sync_playwright() as p:
+        cert = x509.load_pem_x509_certificate(listener["cert"].read_bytes())
+        data = cert.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+        pin = base64.b64encode(hashlib.sha256(data).digest()).decode()
+        browser = p.chromium.launch(
+            executable_path=BROWSER,
+            headless=True,
+            chromium_sandbox=True,
+            args=[
+                "--no-proxy-server",
+                "--disable-background-networking",
+                "--ignore-certificate-errors-spki-list=" + pin,
+                f"--host-resolver-rules=MAP {HOST}:443 127.0.0.1:{listener['port']}, MAP * ~NOTFOUND",
+            ],
+        )
+        try:
+            workflow(browser, owner, google, scheduler)
+        finally:
+            browser.close()

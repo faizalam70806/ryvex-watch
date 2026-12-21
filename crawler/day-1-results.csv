@@ -1,0 +1,13 @@
+observed_utc,project,release,target,wheel_count,result,matched_filename,serial,source
+2026-12-19T22:09:31+00:00,numpy,2.5.5,cp315-win_arm64,65,MATCH,numpy-2.5.5-cp315-cp315-win_arm64.whl,44771769,https://pypi.org/simple/numpy/
+2026-12-19T22:09:36+00:00,pyarrow,26.0.1,cp315-win_arm64,49,GAP,,43134964,https://pypi.org/simple/pyarrow/
+2026-12-19T22:09:37+00:00,duckdb,2.0.1,cp315-win_arm64,14,MATCH,duckdb-2.0.1-cp312-abi3-win_arm64.whl,45342058,https://pypi.org/simple/duckdb/
+2026-12-19T22:09:39+00:00,pandas,3.1.2,cp315-win_arm64,57,MATCH,pandas-3.1.2-cp315-cp315-win_arm64.whl,44386038,https://pypi.org/simple/pandas/
+2026-12-19T22:09:40+00:00,scipy,1.18.1,cp315-win_arm64,60,MATCH,scipy-1.18.1-cp315-cp315-win_arm64.whl,42981724,https://pypi.org/simple/scipy/
+2026-12-19T22:09:42+00:00,numba,0.68.1,cp315-win_arm64,31,GAP,,42830983,https://pypi.org/simple/numba/
+2026-12-19T22:09:43+00:00,orjson,3.13.0,cp315-win_arm64,58,MATCH,orjson-3.13.0-cp315-cp315-win_arm64.whl,41926781,https://pypi.org/simple/orjson/
+2026-12-19T22:09:45+00:00,lxml,6.2.1,cp315-win_arm64,163,MATCH,lxml-6.2.1-cp315-cp315-win_arm64.whl,44358738,https://pypi.org/simple/lxml/
+2026-12-19T22:09:46+00:00,grpcio,1.86.1,cp315-win_arm64,60,GAP,,45165355,https://pypi.org/simple/grpcio/
+2026-12-19T22:09:49+00:00,pillow,13.0.0,cp315-win_arm64,82,MATCH,pillow-13.0.0-cp315-cp315-win_arm64.whl,42342064,https://pypi.org/simple/pillow/
+2026-12-19T22:09:51+00:00,fastapi,0.168.3,cp315-win_arm64,1,MATCH,fastapi-0.168.3-py3-none-any.whl,45297411,https://pypi.org/simple/fastapi/
+2026-12-19T22:09:54+00:00,pygame,2.6.1,cp315-win_arm64,59,GAP,,25244944,https://pypi.org/simple/pygame/

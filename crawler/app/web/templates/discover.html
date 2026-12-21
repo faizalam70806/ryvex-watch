@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Discover{% endblock %}
+{% block main %}
+<div class="heading"><div><p class="kicker">03 / Pilot directory</p><h1>Discover missions</h1></div>
+{% if signed_in %}<a href="/sharing" class="button">My shared copies ↗</a>{% endif %}</div>
+<form id="search-public" method="get" action="/discover">
+<input aria-label="Title or project" name="q" type="search" value="{{q}}" maxlength="80" placeholder="Search title or package">
+<select name="target" aria-label="Filter by platform"><option value="">All platforms</option>{% for k,v in targets.items() %}<option value="{{k}}" {{'selected' if target==k}}>{{v}}</option>{% endfor %}</select>
+<select name="scope" aria-label="Filter status">
+<option value="">All missions</option>{% for key,name in [('blocked','With gaps'),('ready','All matched'),('following','Following')] if key!='following' or signed_in %}<option value="{{key}}" {{'selected' if scope==key}}>{{name}}</option>{% endfor %}
+</select><button class="cta">Search</button></form>
+{% for m in rows %}
+<article class="mission"><div><h2><a href="/watch/{{m.id}}">{{m.name}} ↗</a></h2><p class="mono">{{targets[m.target]}}{% if m.follow %} · {{'Muted' if m.follow.muted else 'Following'}}{% endif %}</p><p class="project-names">{{(m.rules|list)[:5]|join(' · ')}}{% if m.total>5 %} +{{m.total-5}}{% endif %}</p></div>
+<div class="results">{{m.matched}} / {{m.total}} matched<div class="track"><i style="width:{{100*m.matched/m.total}}%"></i><em style="width:{{100*m.gaps/m.total}}%"></em></div></div>
+<span class="label {{'match' if m.ready else 'gap' if m.gaps else 'waiting'}}">{{'All matched' if m.ready else (m.gaps|string+' gap'+('s' if m.gaps!=1 else '')) if m.gaps else 'Checking'}}</span></article>
+{% else %}
+{% if q or scope or target %}<section class="empty"><h2>No matching copies</h2><p>Only reviewed copies appear in this directory.</p><a href="/discover">Clear filters →</a></section>
+{% else %}<section class="empty with-web"><div><h2>No reviewed missions yet</h2><p>Each shared copy starts with a private package list and a new public title. The pilot operator reviews every submission before it appears here.</p>
+<a class="cta" href="{{'/missions' if signed_in else '/login'}}">{{'Choose a mission to share' if signed_in else 'Sign in to create a mission'}} →</a></div>
+<img src="/static/kestrel.svg" alt=""></section>{% endif %}
+{% endfor %}
+{% if board and not (target or scope or q) %}
+<section class="recent"><p class="kicker">This month · UTC</p><h2>Most useful curators</h2>
+<p class="help">One vote per verified member per curator. Each entry shows people who found a discovery useful out of all eligible respondents. Self-votes are excluded.</p>
+{% for c in board %}<article class="notice"><h2>#{{c.rank}} · {{c.alias}}</h2>
+<p>{{c.score}} of {{c.total}} · {{c.discoveries}} useful discoveries</p></article>{% endfor %}</section>
+{% endif %}
+{% if rows %}<div class="recent"><p class="kicker">Recent discoveries</p><h2>Confirmed changes</h2>
+{% for e in changes %}<article class="notice"><div><h2>{{e.project}} · {{badges[e.before.status]}} → {{badges[e.after.status]}}</h2><p class="mono">{{targets[e.target]}} · {{e.at|stamp}}</p>
+<code>{{e.after.file or e.after.reason}}</code><p>{% for m in e.copies %}<a href="/watch/{{m.id}}">{{m.name}} ↗</a> {% endfor %}</p></div></article>
+{% else %}<p>No confirmed changes yet. Initial observations and pending uploads stay out of this feed.</p>{% endfor %}</div>{% endif %}
+{% endblock %}

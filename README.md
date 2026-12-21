@@ -1,0 +1,33 @@
+# Ryvex Watch
+
+**v0.14** · Python package monitoring for Windows upgrades
+
+Kestrel checks public PyPI file metadata for the packages you need together. Choose a CPython version and a Windows architecture, inspect the evidence for each package, and follow confirmed changes in your inbox. A matching wheel is a reason to try a build. The application never downloads or installs the packages it monitors.
+
+![Kestrel in the offline exercise with a simulated rate limit](previews/lab-wait-1280.png)
+
+## Start locally
+
+Use Python 3.12. From the repository root run the following on Linux or macOS.
+
+```sh
+cd crawler
+sh start.sh
+```
+
+On Windows run `crawler\start.cmd`. The launcher sets up a virtual environment. Open [the crawler](http://127.0.0.1:8180/) or [create a four-package mission](http://127.0.0.1:8180/missions/new?project=numpy,pandas,duckdb,pyarrow). Keep the process running for scheduled checks.
+
+## Try the offline exercise
+
+Download [Recovery Lab](previews/Ryvex-Recovery-Lab.html) and open the HTML file in your browser. It uses dated sample files and simulated worker responses. After the simulated rate limit, choose **Skip 60 s**, then **Retry 1** and **Inspect gap**.
+
+## Project guides
+
+- [Usage, architecture and testing](crawler/README.md)
+- [Ask Kestrel and inspect evidence](crawler/docs/QUESTIONS.md)
+- [Private beta setup](crawler/docs/BETA.md) and [staging checks](crawler/docs/STAGING.md)
+- [Backup and recovery](crawler/docs/RECOVERY.md)
+- [Verification log](crawler/docs/VERIFICATION.md) and [local delivery benchmarks](benchmarks/v0.13/README.md)
+- [Product research and roadmap](PLANS.md)
+
+The default service is for a trusted local operator. Multi-user staging requires separate configuration. The two source archives at the repository root are reproducible benchmark inputs. The current editable source is in [crawler](crawler/).

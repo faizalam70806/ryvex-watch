@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}My shared copies{% endblock %}
+{% block main %}<a href="/discover" class="back">← Discover</a>
+<div class="heading"><div><p class="kicker">Publication review</p><h1>My shared copies</h1></div></div>
+<p>Pending copies need operator approval. Withdrawal removes the listing, stops its checks and ends subscriptions. Independent private copies stay with their owners.</p>
+{% if member %}<section class="alias"><h2>Optional curator alias</h2><p class="help">Your alias appears on all approved copies and can appear in the monthly rankings. Leave it blank to hide it. Your private sign-in name stays private.</p>
+<form action="/sharing/alias" method="post" class="actions"><input name="alias" aria-label="Public alias" type="text" value="{{member.alias or ''}}" maxlength="30" placeholder="public-alias"><button>Save alias</button></form></section>{% endif %}
+{% for item in rows %}
+<div class="notice"><div><h2>{% if item.state=='listed' %}<a href="/watch/{{item.id}}">{{item.title}} ↗</a>{% else %}{{item.title}}{% endif %}</h2><p class="mono">{{item.created|stamp}} · {{item.state|capitalize}} · {{targets[item.target]}}</p>
+<p>{{item.rules|join(' · ')}}</p></div>
+{% if item.state in ('pending','listed') %}<details><summary>Withdraw</summary><form method="post" action="/sharing/{{item.id}}/withdraw"><button>Confirm withdrawal</button></form></details>{% endif %}</div>
+{% else %}<div class="empty"><h2>No shared copies</h2><p>Open a private mission and choose Share a copy.</p><a href="/missions">My missions →</a></div>{% endfor %}
+{% endblock %}

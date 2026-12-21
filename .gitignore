@@ -1,0 +1,36 @@
+# Machine-specific workspace, participant materials and older exports
+/LOCAL.md
+/NEXT.md
+/pilot-*/
+/SHA256SUMS
+/previews/README.md
+/previews/ask-v*
+/previews/network-v*
+/Ryvex-Watch.html
+/Ryvex-Windows-evidence.html
+/Kestrel-preview.mp4
+/Kestrel.png
+/design-concept.png
+*.zip
+# These two verified source bundles are inputs to the benchmark runner.
+!/Ryvex-Watch-v0.13.zip
+!/Ryvex-Watch-v0.14.zip
+# Local databases, saves, secrets and build caches
+var/
+*.sqlite*
+*.db
+*.age
+*.key
+*.pem
+*.identity
+*.dump
+*.review.json
+*.log
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+.DS_Store

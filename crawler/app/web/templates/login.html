@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}
+{% block main %}
+<div class="empty with-web">
+<div>{% if beta %}
+<p class="kicker">Invitation-only beta</p><h1>Sign in to Ryvex</h1>
+<p>First visit? Enter your invitation, then choose the Google account you’ll keep using. Returning members can leave the invitation blank.</p>
+<form method="post" action="/auth/start" class="login">
+<label>Invitation · first visit only<input type="password" name="invitation" maxlength="43" autocomplete="off"></label>
+{% if failed %}<p class="error" role="alert">Sign-in didn’t finish. Check your invitation or use the Google account you joined with.</p>{% endif %}
+<button class="google-signin" type="submit"><img width="180" height="40" src="/static/google-signin.png" alt="Sign in with Google"></button>
+<p class="help">Ryvex uses your Google account ID for sign-in. Your Google name and email stay out of your public profile.</p></form>
+{% else %}<p class="kicker">Private pilot</p><h1>Sign in to Ryvex</h1>
+<p>Use the one-time code from the pilot operator. Each code expires after 15 minutes.</p>
+<form method="post" action="/login" class="login">
+<label>Sign-in code<input type="password" name="code" maxlength="43" autocomplete="one-time-code" required></label>
+{% if failed %}<p class="error" role="alert">Invalid or expired code. Request a new code from the operator.</p>{% endif %}
+<button class="cta">Sign in →</button></form>
+{% endif %}<a href="/discover">Browse reviewed missions ↗</a><p><a href="/privacy">How Ryvex handles your data</a></p></div>
+<img src="/static/kestrel.svg" alt=""></div>
+{% endblock %}

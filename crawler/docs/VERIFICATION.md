@@ -1,0 +1,115 @@
+# Ryvex Watch · Pilot checks
+
+Tested locally on 20–21 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
+
+## v0.14 · 21 December 2026
+
+- The worker now assigns change IDs together, checks all affected revisions in groups of up to 300 and groups notices by observation, change kind, target and owner. Each workspace receives only its own private items and qualifying public subscriptions. No schema changes.
+- In a local PostgreSQL 16.2 experiment with 1,000 synthetic one-package private watches, SQLAlchemy calls for the confirming finish fell from 9,012 to 44. The median across three runs fell from 2,975.97 to 1,054.67 ms. With 10,000 synthetic followers the equivalent medians were 1,124.71 and 1,132.28 ms. Each run delivered to 9,900 followers and the original private owner. Exactly 100 follows were muted. There was no material improvement for that shared watch.
+- The benchmark compared v0.13 with an isolated candidate using the new batching logic. Other local tests overlapped some runs. It excludes source latency, browser rendering, initial setup and claim acquisition. Three trials on one laptop do not establish hosting capacity. The separate scale suite covers private and public alerts, overlapping subscriptions, muted followers and repeated completion on confirmation and regression.
+
+## v0.13 · 21 December 2026
+
+- The simulated HTTP 429 browser exercise kept a NumPy match while pandas was waiting. The first patrol recorded one failed check and zero gaps. After the controlled cooldown the browser requested only pandas, kept its earlier terminal rows and showed one match and one gap. Initial observations and failures created no inbox notice.
+- With EventSource unavailable, a 375-pixel Chromium session received the recovery fetch once through the authenticated activity endpoint. HTTP tests exercised more than one page of events, revision changes, pause, archive, unauthorized workspaces and stopped projects. The ordinary three-profile streaming scenario also passed.
+- The [staging instructions](STAGING.md) explain the synthetic inputs. The Docker image IDs below record the earlier v0.12 rehearsal. Rebuild and rerun host acceptance when deploying this release.
+
+## v0.12 · 21 December 2026
+
+- Ran the beta Compose stack inside a disposable Linux amd64 VM with two vCPUs, 1,728 MiB RAM and no external network adapter. Docker Engine 29.1.3 built the application from local inputs using BuildKit with networking disabled. All 30 wheels matched the [offline lock](../deploy/linux-amd64-py312.lock). A separate pip dry run rejected a modified copy of a wheel.
+- On first boot and after a full Compose down and up with the volume retained, migrations exited with code zero. The database, worker and web services were healthy. The only published container port was 127.0.0.1:8182. The same synthetic workspace survived. Both [host and loopback HTTPS checks](STAGING.md) passed twice through a private Nginx proxy with a temporary certificate.
+- Exported an encrypted archive directly from the running database container. Decrypted it into pg_restore on a new, access-restricted database inside the guest. Verified the synthetic workspace was present and the invitation credential absent. The [recovery hold and privacy reconciliation](RECOVERY.md) are tested separately in disposable PostgreSQL staging.
+- The VM used synthetic credentials. It did not test public ingress, real Google consent, live polling, external backup transfer or production capacity. The guest was shut down after the exercise. The ordinary staging test runner still works independently of a Docker daemon.
+
+### Tested image configuration IDs
+
+These identify the local Linux amd64 inputs and output of this run. They are not registry manifest digests. Tags can move and a fresh build can produce a different output ID.
+
+| Image | Version | Local image ID |
+| --- | --- | --- |
+| python:3.12-slim | 3.12.16 | `sha256:723f5e668f1236dad0dddf33cafd94cf6761ae91d42885cc04213133fb41d6d9` |
+| postgres:16 | 16.16-1.pgdg13+1 | `sha256:ed7ec702e8139f8857382358c4cdd18602c4f57bfc30e03d7f53ddc1ca3fe4e5` |
+| ryvex-watch:beta | v0.12 rehearsal | `sha256:5ef08fa07d53e4cd67930da76796c43781be0218b957bd833744a3a5a7f49ad3` |
+
+## v0.11 · 20 December 2026
+
+The live mission terminal passed the browser rehearsal with separate patrol and worker events. The extracted release passed seven worker tests, 96 SQLite tests with 21 optional skips and 117 full staging tests. The browser flow used simulated provider identities.
+
+## v0.10 · 20 December 2026
+
+- Verified a clean source archive with 117 staging tests, seven worker checks and 96 SQLite tests with 21 optional skips. The browser round trip started a patrol at a blocker, used the private cache and saved a separate exact-release watch. The original watch remained independent.
+- Verified the Data lab answers and draft at widths of 320, 375 and 1300 pixels on a copy of the operator database. The live service returned healthy after an idle restart on the existing schema. No new watches were added to that installation.
+
+## v0.9 · 20 December 2026
+
+- From a clean archive, 115 staging tests passed with the three-profile Chromium exercise, including an actual form submission and a simulated signed identity return. The SQLite run passed 94 with 21 optional skips. Seven original worker checks passed separately. The portable demo rebuilt identically.
+- Chromium exposed a null Origin on legitimate form submissions with no-referrer on the form document. Ordinary forms now use same-origin. Redirect endpoints retain no-referrer. Requests with null Origin remain rejected. Caching static assets reduced repeated traffic within a single browser profile.
+- Booted worker and web as separate processes, validated authentication, private routes and clean worker shutdown. Docker checks used fixture responses and the Compose CLI. No Engine boot occurred.
+- Recovered an older encrypted archive, reviewed a later encrypted inventory, removed a deleted member and the associated public copy, preserved the other member's watch and decision and kept the restored instance paused. The external backup destination remains untested.
+
+## v0.8 · 20 December 2026
+
+- The staging run passed 93 tests. It used PostgreSQL 16, Docker Compose 2.40.3 for configuration resolution, Nginx 1.24.0, OpenSSL and age 1.1.1 on Linux. The merged configuration kept runtime credentials separate, bound only the web port on loopback and rejected each missing setting. Docker Engine was unavailable. No image was built or started.
+- The three PostgreSQL application roles authenticated with temporary SCRAM passwords on a private Unix socket. An incorrect password was rejected. The normal per-test databases use local socket trust.
+- A short-lived Nginx TLS service forwarded real HTTP requests to Uvicorn. Two independent clients exercised the beta sign-in routes with a simulated identity provider. The test covered header filtering, host and origin rejection, body size, an edge rate limit, a live committed event, session revocation, deletion and cleanup. Separate tests covered cancelled sign-ins and two tabs. No Google or PyPI calls were involved.
+- The encrypted local restore retained synthetic mission data and an inbox decision, rejected truncated ciphertext, refused an exposed or populated destination and held the restored scheduler and identities inactive. The original database stayed active. The recovery key was temporary. Off-host storage and deletion reconciliation after the backup still require a real recovery environment.
+- For reproducible commands see [Staging](STAGING.md) and [Recovery](RECOVERY.md).
+
+## v0.7.1 · 20 December 2026
+
+Added a repeatable PostgreSQL restore test. It verified that a private mission, provider binding and decision survive a custom-format dump and restore. Temporary sign-in state, sessions and rate windows were absent. Both role checks passed after grant installation. A signed-out connection could not see the restored mission. A newly issued synthetic session could. This uses local disposable instances. Hosted authentication, proxy configuration and encrypted off-host recovery still need independent testing.
+
+## v0.7 · 20 December 2026
+
+- 87 tests passed with PostgreSQL enabled. The account workflow covered permission checks and private decision export. Tests verified deduplication, clearing an answer, the seven-day wait, the 28-day window and access to older alerts.
+- The local migration rehearsal from 007 to 008 reported zero eligible beta recipients. All positive outcome counts used in tests are synthetic. There is no evidence of beta demand yet.
+- Beta operation, hosting boundaries and remaining checks are in [the staging guide](BETA.md). Follow [the validation guide](VALIDATION.md) for the pilot assessment.
+
+## v0.6 · 20 December 2026
+
+- 85 tests passed with PostgreSQL enabled. Dedicated worker tests exercised retries, delivery, deletion, denial of sign-in and moderation data, and refusal to start with elevated privileges. A shared rate window allowed three of twelve concurrent export attempts for one account and permitted a second member's export independently.
+- In a synthetic PostgreSQL workload one reviewed copy had 1,000 followers, including ten muted subscriptions. The private creator plus 990 eligible subscribers received one notice each. Three source observations covered the baseline, change and confirmation. Eight competing claims yielded one final job. Repeating the completion created no duplicate. Confirmation plus the duplicate attempt took 239.8 ms on one local run with five notice reads and five notice inserts at the SQL statement level. These numbers are specific to that run and provide no hosted capacity guarantee.
+- Local upgrade from 006 to 007 passed integrity and foreign key checks. HTTP checks covered the live operator queue and privacy page. Tests covered withheld member queue details and database failure responses. The Compose mapping was parsed with distinct migration, web and worker credentials. The real container stack and live Google return remain untested.
+- Use this release or later for Google staging. The v0.5 form policy did not allow a browser redirect to the provider consistently. The login page and authorization response now both allow the Google origin for the sign-in form, with tests for that directive.
+
+## v0.5 · 20 December 2026
+
+- The PostgreSQL-enabled suite passed 78 tests, including signed test tokens, authorization state and browser binding, rejected or disabled accounts, cross-mode session separation, account data exports and multi-member deletion. Provider traffic was simulated locally. No Google client was configured.
+- Checked the account and sign-in layouts in Chromium using labeled sample records at desktop and 365px widths. The final beta sign-in control uses Google's supplied image. Verified the disclosure expands to show the deletion conditions.
+- A migration rehearsal on a copy of the local SQLite database preserved one mission, four requirements, 32 events and 13 observations from revision 004 to 006. Integrity and foreign key checks passed.
+- Parsed the Compose override and checked which service receives the identity settings. A real Compose deployment and TLS edge remain unverified. Read [the staging gate](BETA.md) before configuring hosting.
+
+## v0.4 · 20 December 2026
+
+- Four overdue local checks resumed after restart. PyPI returned HTTP 304 for DuckDB, NumPy, pandas and PyArrow. The scheduler reported zero outstanding jobs, zero expired claims and zero issues. The local SQLite app was moved to a transient systemd user service. The health endpoint reported an online worker and database.
+- A fresh private PostgreSQL 16.2 cluster ran both SQL bootstraps, the owner migration, web policy installation and the restricted ASGI factory. All 69 tests passed with PostgreSQL enabled. The seven additional integration cases use disposable databases. SQLite-specific fixtures continue to run on SQLite.
+- Access tests covered unfiltered private reads, denied writes, pooled connections with simultaneous identities, expiry, revocation during an open event stream, shared scheduling, a three-session publishing workflow, aliases, evidence reports, ranking parity and withdrawal. The tests use synthetic observations and accounts.
+- Parsed the Compose definition and checked the role mapping, environment overrides and loopback port. Docker and Podman were unavailable. The Compose stack, a live volume upgrade and network password authentication remain untested. See [PostgreSQL setup](POSTGRES.md).
+
+## v0.3 · Live checks
+
+The first worker pass returned HTTP 200 for DuckDB, NumPy, pandas and PyArrow. Opening the four-node Three.js patrol reused all four checks. The mission page and the 3D terminal agreed on the ARM64 blocker. After the cache window elapsed, all four conditional requests returned HTTP 304. A live HTTP client received a committed event ID from the mission stream. The local inbox correctly remained empty.
+
+| Recorded version | CPython 3.15.0 ARM64 | 3.15.0 x64 | 3.14.0 ARM64 | 3.14.0 x64 |
+| --- | --- | --- | --- | --- |
+| DuckDB 2.0.1 | Match | Match | Match | Match |
+| NumPy 2.5.5 | Match | Match | Match | Match |
+| pandas 3.1.2 | Match | Match | Match | Match |
+| PyArrow 26.0.1 | No match | Match | No match | Match |
+
+All targets use Windows. Snapshot taken 19 December 2026 UTC. This is metadata evidence, not an install or build test. Reopen the mission for current results. The earlier 24-project research sample was also parsed offline against each of the four targets.
+
+## v0.3 · Tests and recovery
+
+- The application suite passed 62 tests using SQLite and passed the same suite with PostgreSQL 16.2 for the relational fixtures. The SQLite backup and isolated replay always use SQLite. The original Day 1 suite passed seven tests separately.
+- A synthetic load exercise used 100 independent workspaces watching the same package. Eight concurrent claim attempts at each of three simulated check times yielded one successful claim each time. A baseline, changed result and successful confirmation produced three observations and 100 separate notices. Duplicate completions were rejected. This measures correctness under one controlled workload. It does not establish hosting capacity.
+- Three synthetic sessions exercised creation, approval, follow, private edits, feed visibility, isolated inboxes, withdrawal and revocation. Separate synthetic fixtures tested ranking thresholds and invalidation. There are no real pilot users or votes in the distribution.
+- The SQLite recovery drill restored the four-project watch into a new file. A PostgreSQL custom-format dump restored two synthetic missions, six observations, six recorded changes, one grouped notice and zero credentials to a fresh test database. Alembic metadata comparison showed no PostgreSQL differences. The supplied database initialization script ran successfully with a non-superuser application role for migrations and replay.
+- Desktop and phone-width browser checks covered the mission flow, comparison, public directory empty state, replay labels, real patrol and terminal. Server and API tests cover additional screens. Docker Compose was parsed and its database init SQL exercised. At v0.3 the container stack and Windows launcher had not been run here.
+
+## Boundaries
+
+The web listener is loopback only. The optional pilot uses operator-issued codes. Public copies are visible within that pilot after review. The default launch is the trusted local workspace. No external email, public hosting, paid infrastructure or automated invitations. Do not publish the service as configured. See [pilot guidance](PILOT.md) for the external deployment work. Product demand and willingness to pay are still unverified.
+
+If the process is stopped with an open activity stream, Uvicorn may cancel the stream after the graceful shutdown timeout. Reopen the page after restart to reconnect. A claim interrupted during a fetch can take up to 75 seconds to become eligible again.
+

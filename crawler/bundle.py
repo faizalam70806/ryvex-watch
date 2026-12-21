@@ -1,0 +1,89 @@
+"""Bundle only the distributable project sources, demo and public sample."""
+
+import argparse
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from build import render
+
+ROOT = Path(__file__).resolve().parent
+FILES = [
+    ".gitignore",
+    "requirements-pg.txt",
+    "Dockerfile",
+    ".dockerignore",
+    "init-pilot.sql",
+    "init-web.sql",
+    "init-worker.sql",
+    "compose.yaml",
+    "compose.beta.yaml",
+    "start.sh",
+    "session.sh",
+    "verify_postgres.py",
+    "staging.py",
+    "rehearse.py",
+    "check_host.py",
+    "backup_container.py",
+    "deploy/staging.nginx.conf",
+    "deploy/wheels/README.md",
+    "deploy/linux-amd64-py312.lock",
+    "start.cmd",
+    "start-day1.sh",
+    "start-day1.cmd",
+    "requirements.txt",
+    "requirements-dev.txt",
+    "pyproject.toml",
+    "README.md",
+    "DAY-1.md",
+    "Kestrel.html",
+    "build.py",
+    "bundle.py",
+    "test_worker.py",
+    "worker.py",
+    "day-1-results.csv",
+    "vendor/NOTICE.txt",
+    "vendor/three.r128.min.js",
+    "vendor/JetBrainsMono-Regular.ttf",
+    "vendor/SpaceGrotesk-Bold.ttf",
+    "vendor/SpaceGrotesk-Medium.ttf",
+]
+TREES = {
+    "app": {".png", ".sql", ".py", ".js", ".css", ".svg", ".html"},
+    "docs": {".md"},
+    "src": {".html", ".js", ".css"},
+    "migrations": {".py", ".mako"},
+    "tests": {".py"},
+}
+
+
+def sources():
+    yield ROOT.parent / "pypi-sample.csv"
+    for entry in FILES:
+        yield ROOT / entry
+    for directory, allowed in TREES.items():
+        for path in sorted((ROOT / directory).rglob("*")):
+            if path.is_file() and path.suffix in allowed and not path.name.startswith("."):
+                yield path
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("output", type=Path, nargs="?", default=ROOT.parent / "Ryvex-Watch-Local.zip")
+    filename = parser.parse_args().output
+    if filename.suffix.lower() != ".zip":
+        parser.error("Choose a new .zip file")
+    if (ROOT / "Kestrel.html").read_text(encoding="utf-8") != render():
+        parser.error("Kestrel.html is stale. Run python build.py before packaging.")
+    with ZipFile(filename, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
+        for path in sources():
+            if path.resolve() != path:
+                raise ValueError("Symlinks are not supported")
+            archive.write(path, Path("Ryvex-Watch") / path.relative_to(ROOT.parent))
+    with ZipFile(filename) as archive:
+        if archive.testzip():
+            raise RuntimeError("Integrity check failed")
+        print(filename, len(archive.namelist()), "files", filename.stat().st_size, "bytes")
+
+
+if __name__ == "__main__":
+    main()

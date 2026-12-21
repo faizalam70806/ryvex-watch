@@ -1,0 +1,18 @@
+# Explicit override. Always use a distinct Compose project (-p ryvex-beta).
+# Only the local TLS reverse proxy should reach the loopback listener.
+services:
+  migrate:
+    image: ryvex-watch:beta
+  worker:
+    image: ryvex-watch:beta
+  web:
+    image: ryvex-watch:beta
+    environment:
+      RYVEX_ORIGIN: ${RYVEX_ORIGIN:?Set the exact HTTPS origin}
+      RYVEX_GOOGLE_CLIENT_ID: ${RYVEX_GOOGLE_CLIENT_ID:?Set the beta web client ID}
+      RYVEX_GOOGLE_CLIENT_SECRET: ${RYVEX_GOOGLE_CLIENT_SECRET:?Set the web client secret}
+      RYVEX_IDENTITY_KEY: ${RYVEX_IDENTITY_KEY:?Set a stable random 32-byte hex key}
+    command: ["python", "-m", "uvicorn", "app.web.container:beta", "--factory", "--host", "0.0.0.0", "--port", "8182", "--no-proxy-headers", "--no-access-log", "--timeout-graceful-shutdown", "4"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.preflight", "--http"]
+

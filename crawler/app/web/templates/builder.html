@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Mission builder{% endblock %}
+{% block main %}
+<a class="back" href="/missions">← Missions</a>
+<section class="heading"><div><h1>{{'Edit mission' if key else 'New mission'}}</h1>
+<p class="desc">{{'Changing the package list, rules, schedule or target starts a new baseline. Existing history remains available.' if key else 'Pick a runtime and the packages you need to test together.'}}</p></div></section>
+{% if isolated %}<p class="help"><a href="/missions/{{isolated}}?ask=blockers#ask">← Back to blockers</a> · Review this separate watch before saving. Your original mission stays unchanged. A new watch starts with a baseline.</p>{% endif %}
+<form id="builder" method="post" action="/missions{{ '/'+key+'/revisions' if key else '' }}">
+<input type="hidden" name="request_id" value="{{request_id}}">
+{% if key %}<input type="hidden" name="revision" value="{{record.revision}}">{% endif %}
+<div class="columns">
+<section class="catalog">
+<div class="subhead"><h2>Projects <small id="selected"></small></h2><div class="quick"><button type="button" id="select-all">Select all</button><button type="button" id="select-none">Clear</button></div></div>
+<input type="search" id="filter" aria-label="Search projects" placeholder="Filter the PyPI catalog">
+<p class="help">Optional version rules accept <code>==2.0.1</code> or <code>&gt;=2,&lt;3</code>. Blank selects the latest stable release.</p>
+<div class="catalog-list">
+{% for name in projects %}
+<div class="pick filterable" data-text="{{name}}"><label><input type="checkbox" name="projects" value="{{name}}" {% if name in record.rules %}checked{% endif %}>{{name}}</label>
+<input name="rule-{{name}}" type="text" aria-label="Version rule for {{name}}" placeholder="Latest" maxlength="64" value="{{record.rules.get(name,'')}}"></div>
+{% endfor %}
+</div>
+<p id="no-hits" hidden>No matches in the approved catalog.</p>
+</section>
+<aside class="form-control">
+<label>Mission name<input id="name" name="name" type="text" maxlength="48" required pattern=".*\S.*" value="{{record.name}}" placeholder="e.g. Data lab upgrade"></label>
+<label>Target<select name="target">{% for k,v in targets.items() %}<option value="{{k}}" {% if k==record.target %}selected{% endif %}>{{v}}</option>{% endfor %}</select></label>
+<label>Check schedule<select name="cadence">{% for k,v in cadences.items() %}<option value="{{k}}" {% if k==record.cadence %}selected{% endif %}>{{v}}</option>{% endfor %}</select></label>
+<p class="help">{% if members %}Private to your workspace. Sharing requires a separate reviewed copy.{% else %}Private to this installation.{% endif %} Kestrel adds an inbox notice when the last blocker clears or a match is lost. The first scan is a baseline.</p>
+<div id="preview-results" aria-live="polite"></div>
+<div class="actions"><button type="button" id="preview">Preview</button><button class="cta" type="submit">{{'Save changes' if key else 'Create mission'}} →</button></div>
+</aside></div>
+</form>
+{% endblock %}

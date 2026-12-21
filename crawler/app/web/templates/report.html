@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Ryvex Watch · Windows wheel report</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e11;color:#e7f2f2;font:16px/1.55 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:40px 5%}
+header,.line,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}header{border-bottom:1px solid #344347;padding-bottom:20px}
+header b{color:#79ffd2;letter-spacing:.12em}small,p,footer{color:#adc1c7}h1,h2{letter-spacing:-.045em;line-height:1.18}h1{font-size:clamp(32px,5vw,50px);margin-bottom:8px}h2{font-size:25px;margin:32px 0 8px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:15px 10px;vertical-align:top;border-bottom:1px solid #2c3a40}thead th{background:#142126}tfoot th,tfoot td{font-weight:700}a{color:inherit;text-underline-offset:3px}th small,td small{display:block;font-weight:400}.ok{color:#79ffd2}.gap{color:#ffbd70}.other{color:#b8c7d4}code,small{font:13px/1.6 ui-monospace,monospace}code{overflow-wrap:anywhere}
+article{padding:16px 0;border-bottom:1px solid #344347}article p{margin:6px 0;font-size:14px}.pair{display:grid;grid-template-columns:155px 1fr;gap:12px;margin:10px 0}footer{margin-top:26px;font-size:13px}.mobile{display:none}
+@media(max-width:760px){main{padding:26px 5%}thead{display:none}table,tbody,tfoot,tr,th,td{display:block}tr{margin:20px 0}th,td{padding:9px 4px}td{display:flex;justify-content:space-between;gap:12px}th small{display:inline-block;margin-left:8px}.mobile{display:inline;color:#b6c7cb}.pair{display:block}.pair code{display:block;margin-top:5px}.pair small{font-size:12px}}
+@media print{body,main,thead th{background:white;color:#111}main{max-width:none;padding:0}body{font-size:10pt}th,td{font-size:9pt;padding:8px}p,footer,header b,small,.other{color:#374247}h1{font-size:24pt}h2{font-size:15pt}article,tr{break-inside:avoid}.ok{color:#00513d}.gap{color:#853e0c}code,small{font-size:8pt}}
+</style></head><body><main>
+<header><b>RYVEX / WATCH</b><small>Static export · {{generated|stamp}}</small></header>
+<h1>Windows wheel report</h1>
+<p>Cached PyPI observations for standard CPython. Each row compares one release across the four targets. This file stays fixed after export. Each project links to PyPI for a current check.</p>
+<table><thead><tr><th>Package</th>{% for key,label in targets.items() %}<th>{{label.split(' · ')[0]}}<small>{{label.split(' · ')[1]}}</small></th>{% endfor %}</tr></thead>
+<tbody>{% for r in rows %}{% set first=r.cells.values()|first %}
+<tr><th><a href="https://pypi.org/project/{{r.name}}/{{(first.version+'/') if first.version else ''}}#files">{{r.name}} ↗</a><small>{{first.version or '—'}}</small></th>
+{% for key,label in targets.items() %}{% set e=r.cells[key] %}<td><span class="mobile">{{label|replace('Windows ', '')}}</span>
+<span class="{{'ok' if e.status=='match' else 'other' if e.status in ('unknown','stale','error','waiting') else 'gap'}}">{{badges[e.status]}}</span></td>{% endfor %}</tr>
+{% endfor %}</tbody>
+<tfoot><tr><th>Matched</th>{% for key,label in targets.items() %}<td><span class="mobile">{{label|replace('Windows ', '')}}</span>{{totals[key]}} / {{rows|length}}</td>{% endfor %}</tr></tfoot></table>
+<p>Matches reflect file tags and declared Python requirements. They do not establish that dependencies resolve or that a build will pass. A cached preview can include uploads awaiting confirmation.</p>
+<h2>File evidence</h2>
+{% for r in rows %}<article><div class="line"><b>{{r.name}} · {{r.rule or 'Latest stable'}}</b><small>Serial {{r.serial or '—'}} · {{r.checked|stamp}}</small></div>
+{% for key,label in targets.items() %}{% set e=r.cells[key] %}<div class="pair"><small>{{label|replace('Python ','')|replace('Windows ','')}}</small><div>
+{% if e.file %}<code>{{e.file}}</code><br><small>Requires Python {{e.requires or 'undeclared'}} · Uploaded {{e.uploaded or 'unknown'}}</small>
+{% else %}<span>{{e.reason or 'A fresh observation is required.'}}</span>
+{% if e.alternatives %}<br><small>Excluded · {{e.alternatives[0].reason}}</small><br><code>{{e.alternatives[0].file}}</code>{% endif %}{% endif %}
+</div></div>{% endfor %}</article>{% endfor %}
+<footer>Ryvex Watch · Offline evidence export <span>Source · PyPI Simple Index</span></footer>
+</main></body></html>

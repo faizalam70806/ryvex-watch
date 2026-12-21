@@ -1,0 +1,52 @@
+<section id="ask" aria-label="Ask Kestrel">
+<div class="ask-bar"><h2><img src="/static/kestrel.svg" width="58" height="42" alt="">Ask Kestrel</h2>
+<div class="ask-links">
+{% for key, label in questions.items() %}
+<a href="/missions/{{m.id}}?ask={{key}}#ask" {% if reply and reply.question==key %}aria-current="true"{% endif %}>{{label}}</a>
+{% endfor %}
+</div></div>
+{% if reply %}
+<div class="answer" aria-live="polite">
+<div class="answer-head"><span>Revision {{reply.revision}} · {{targets[reply.target]}}{% if reply.paused %} · Paused{% endif %}</span>
+<a href="/missions/{{m.id}}#ask">Close ×</a></div>
+<h3>{{reply.headline}}</h3>
+{% if reply.question=='blockers' %}
+{% if not reply.rows %}<p>Check the build in your own environment. Wheel availability alone cannot establish compatibility.</p>{% endif %}
+{% for row in reply.rows %}
+<article class="answer-row" id="answer-{{row.project}}">
+<div class="answer-title"><b>{{row.project}}{% if row.version %} {{row.version}}{% endif %}</b><span class="label {{row.status}}">{{badges[row.status]}}</span></div>
+<p>{{row.reason}}{% if row.confirm_at %} Next confirmation is eligible after {{row.confirm_at|stamp}}.{% endif %}</p>
+{% if row.checked %}<p class="mono">Last observation · {{row.checked|stamp}} · <a href="https://pypi.org/project/{{row.project}}/{{(row.version+'/') if row.version else ''}}#files" target="_blank" rel="noopener">PyPI #{{row.serial}} ↗</a>{% if not m.paused %} · <a href="/?mission={{m.id}}&amp;node={{row.project}}">Start patrol here ↗</a>{% endif %}</p>{% endif %}
+{% if row.strategies %}
+<div class="ask-options"><strong>Watch this blocker</strong>
+{% for strategy,rule in row.strategies.items() %}
+<a class="button" href="/missions/new?isolate={{m.id}}&amp;rev={{m.revision}}&amp;project={{row.project}}&amp;observation={{row.observation}}&amp;strategy={{strategy}}">{{'Only '+row.version if strategy=='exact' else 'Keep '+rule if strategy=='range' else 'Latest stable'}} →</a>
+{% endfor %}</div>
+<p class="help">Review a separate watch before saving. {% if 'exact' in row.strategies %}An exact rule waits for files on this release. {% endif %}Latest stable follows new releases without a version limit.</p>
+{% endif %}
+</article>
+{% endfor %}
+{% elif reply.question=='changes' %}
+<p>Baselines and provisional observations are excluded. {{reply.pending}} awaiting confirmation.{% if reply.more %} Showing the five most recent changes.{% endif %}</p>
+{% for row in reply.rows %}
+<article class="answer-row">
+<div class="answer-title"><b>{{row.project}}</b><span class="mono">{{row.at|stamp}}</span></div>
+<div class="answer-pair">{% for item in [row.before,row.after] %}
+<div><span class="mono">{{'Before' if loop.first else 'Confirmed'}} · {{badges[item.status]}} · #{{item.serial}}</span>
+<code>{{item.file or item.reason}}</code></div>{% endfor %}</div></article>
+{% endfor %}
+{% else %}
+<p>One cached observation per package, reused across targets. These previews do not confirm alerts.</p>
+{% for row in reply.rows %}
+<article class="answer-row">
+<div class="answer-title"><b>{{targets[row.target]}}{% if row.target==m.target %} · Current{% endif %}</b><span class="mono">{{row.matched}} / {{reply.total}} matched</span></div>
+{% for item in row.gains %}<p><span class="good">+ {{item.project}}</span> · PyPI #{{item.serial}}</p><code>{{item.file}}</code>{% endfor %}
+{% if row.losses %}<p class="amber">Would lose a match for {{row.losses|join(', ')}}.</p>{% endif %}
+{% if row.unresolved %}<p>Unresolved · {{row.unresolved|join(', ')}}</p>{% endif %}
+</article>
+{% endfor %}
+<a href="/missions/{{m.id}}/compare">Inspect all files and copy to another target ↗</a>
+{% endif %}
+</div>
+{% endif %}
+</section>

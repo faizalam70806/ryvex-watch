@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-230 -165 460 330" fill="none" stroke="#79ffd2">
+<defs><radialGradient id="h"><stop stop-color="#267660" stop-opacity=".6"/><stop offset="1" stop-color="#0c1519" stop-opacity="0"/></radialGradient>
+<g id="legs" stroke-linejoin="round">
+<path d="M-12-32-54-92-104-102-138-65-104-92-61-79-18-17ZM-15-12-89-52-157-28-174 28-147-21-89-40-15 1ZM-15 0-90 0-142 55-118 104-130 51-83 11-15 12ZM-17 16-54 43-68 102-41 130-58 95-44 47-9 25Z" fill="#112f30"/>
+<path d="M-54-92-61-79M-104-102v10M-89-52v12M-157-28l10 7M-90 0l7 11M-142 55l12-4M-54 43l10 4M-68 102l10-7" stroke-width="4"/>
+<path d="M-10-7-24-29-19-48 0-63 0-9ZM-8-10-20 3-17 21-6 29 0 29V-10Z" fill="#0c2729"/>
+<path d="M0-63-14-26 0-9-24-29-14-26-19-48M0-10-17 21 0 29-20 3 0 10Z"/>
+<circle cx="-6" cy="17" r="2.5" fill="white"/></g></defs>
+<circle r="160" fill="url(#h)" stroke-opacity=".14"/><g opacity=".22"><circle r="117" stroke-dasharray="2 6"/><circle r="87"/><path d="M0-165V165M-230 0H230M-170-120 170 120M170-120-170 120"/></g>
+<g transform="rotate(29) scale(.83)"><use href="#legs"/><use href="#legs" transform="scale(-1 1)"/></g></svg>

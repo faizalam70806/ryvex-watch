@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Review a copy{% endblock %}
+{% block main %}
+<a class="back" href="/missions/{{record.id}}">← Private mission</a>
+<div class="heading"><div><p class="kicker">Review before sharing</p><h1>Share a separate copy</h1></div></div>
+<div class="columns">
+<section><h2>Visible rules</h2><p>{{targets[record.target]}} · {{cadences[record.cadence]}}</p>
+{% for name,rule in record.rules.items() %}<div class="pick"><b>{{name}}</b><code>{{rule or 'Latest stable'}}</code></div>{% endfor %}
+</section>
+<form class="form-control" method="post" action="/share/{{record.id}}">
+<input type="hidden" name="revision" value="{{record.revision}}">
+<label>New public title<input name="title" required maxlength="48" minlength="3" placeholder="e.g. Python data stack"></label>
+<p class="help">Anyone who can access this pilot can see the approved title, rules, schedule and new observations, even when signed out. Leave out personal details.</p>
+<p class="help">The private name, events and inbox stay here. The copy starts its own history after operator approval. Future private edits stay private.</p>
+<label class="help"><input type="checkbox" required name="reviewed" value="yes"> I reviewed all visible fields.</label>
+<button class="cta">Submit for review →</button></form></div>
+{% endblock %}

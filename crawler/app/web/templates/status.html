@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Crawler status{% endblock %}
+{% block main %}
+<div class="heading"><div><p class="kicker">{{'Shared service' if members else 'Local operator'}}</p><h1>Crawler status</h1></div>
+<a href="/status" class="button">Refresh ↻</a></div>
+<section class="service-health">
+<div><p class="kicker">Scheduler</p><h2 class="{{'good' if report.signal=='Online' else 'error'}}">{{report.signal}}</h2>
+<p>{% if report.signal=='Offline' %}No worker heartbeat in the last 45 seconds. Checks resume when a worker reconnects.{% elif report.signal=='Suspended' %}The operator has suspended new checks.{% elif report.signal=='Cooling down' %}The scheduler is respecting a source delay.{% else %}The worker is reporting in. Each mission shows its own evidence freshness.{% endif %}</p></div>
+<dl><div><dt>Database</dt><dd class="good">Connected</dd></div>
+<div><dt>Heartbeat</dt><dd>{{report.heartbeat|stamp if report.heartbeat else 'Waiting for first signal'}}</dd></div>
+{% if report.retry %}<div><dt>Retry after</dt><dd>{{report.retry|stamp}}</dd></div>{% endif %}
+<div><dt>Page checked</dt><dd>{{report.checked|stamp}}</dd></div></dl>
+</section>
+{% if report.local %}
+{% set counts=report.local.source_requests_24h %}
+<div class="status-counts">
+{% for label,value in [('PyPI requests · 24h',counts.values()|sum),('HTTP 304 · 24h',counts.get('304',0)),('Due now',report.local.due),('In flight',report.local.in_flight),('Issues',report.local.issues|length)] %}
+<div><strong>{{value}}</strong><span>{{label}}</span></div>
+{% endfor %}</div>
+<section class="status-table">
+<div class="subhead"><h2>Project queue</h2><a href="/missions">My missions ↗</a></div>
+<p>Each package is checked once for all active missions. HTTP 304 means PyPI confirmed the cached metadata is still current. Times are in UTC.</p>
+{% if report.schedule %}
+<div class="queue-row queue-heading"><span>Project</span><span>Last success</span><span>Response</span><span>Next eligible check</span></div>
+{% for p in report.schedule %}
+<article class="queue-row"><div><strong>{{p.name}}</strong><p>{{p.state}}</p></div>
+<div><small>Last success</small>{{p.checked|stamp}}</div>
+<div><small>Response</small>{% if p.status %}HTTP {{p.status}} · {{p.latency}} ms{% else %}—{% endif %}</div>
+<div><small>Next eligible check</small>{{p.due|stamp}}</div>
+{% if p.error %}<p class="error">{{p.error}}</p>{% endif %}</article>{% endfor %}
+{% else %}<p>No scheduled projects. <a href="/missions/new">Create a mission</a> to start checking.</p>{% endif %}
+</section>
+{% else %}
+<section class="status-table"><h2>What this status covers</h2><p>Ryvex checks public PyPI file metadata. A healthy scheduler can still be waiting for individual projects or a delayed confirmation. Package traffic and private schedules are omitted here.</p>
+<p><a href="{{'/missions' if signed_in else '/discover'}}">{{'Check my missions' if signed_in else 'Browse reviewed copies'}} ↗</a></p></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% block title %}{{record.name}}{% endblock %}
+{% block main %}{% set m=record %}{% set old=m.revision!=m.active_revision %}
+<a href="/missions" class="back">← Missions</a>
+<section class="heading"><div><h1>{{m.name}}</h1><p class="desc mono">{{targets[m.target]}} · {{cadences[m.cadence]}} · {{'Historical revision' if old else 'Paused' if m.paused else 'Monitoring'}}</p></div>
+<div class="actions">
+{% if old %}<a class="button" href="/missions/{{m.id}}">Current revision</a>{% else %}
+<a href="/missions/{{m.id}}/edit" class="button">Edit</a>
+<form action="/missions/{{m.id}}/{{'resume' if m.paused else 'pause'}}" method="post"><button>{{'Resume' if m.paused else 'Pause'}}</button></form>
+{% if not m.paused %}<a class="cta" href="/?mission={{m.id}}">Open network ↗</a>{% endif %}
+{% endif %}</div></section>
+<section class="summary">
+<div class="headline"><span class="kicker">{{'Archived state' if old else 'Wheel coverage'}}</span>
+<h2><span class="good">{{m.matched}}</span> of {{m.total}} matched</h2>
+<div class="track"><i style="width:{{100*m.matched/m.total}}%"></i><em style="width:{{100*m.gaps/m.total}}%"></em></div>
+<p><span class="amber">{{m.gaps}} gap{{'s' if m.gaps!=1}}</span> · {{m.other}} unresolved</p>
+{% if not old %}<a class="compare-link" href="/missions/{{m.id}}/compare">Compare targets ↗</a>{% endif %}</div>
+<div class="timing">
+<div>Oldest observation <b>{{m.oldest|stamp}}</b></div>
+<div>Next shared check <b>{{m.next_due|stamp if m.next_due else '—'}}</b></div>
+{% if not m.paused and not old %}<form method="post" action="/missions/{{m.id}}/check"><button title="Reuses results less than 10 minutes old">Check now</button></form>{% endif %}</div>
+</section>
+{% if not old %}{% include "questions.html" %}{% endif %}
+<div class="subhead"><h2>Evidence</h2><div class="rowtools"><label><input type="checkbox" id="only-gaps"> Hide matches</label><a href="/v1/missions/{{m.id}}?rev={{m.revision}}" download="mission-{{m.revision}}.json">Export JSON ↓</a></div></div>
+<p class="help">Open any row for the observed file and source. A wheel match does not guarantee a successful build.</p>
+<div id="results" class="evidence">
+{% for r in m.rows %}{% set e=r.observed %}
+<details data-name="{{r.name}}" data-state="{{r.status}}">
+<summary><b>{{r.name}}</b><span class="mono">{{e.version if e and e.version else '—'}}</span><span class="label {{r.status}}">{{'Checking' if r.checking else badges[r.status]}}</span><span class="chev">＋</span></summary>
+<div class="evidence-body">
+<p>Rule <strong>{{r.rule or 'Latest stable'}}</strong></p>
+{% if r.error %}<p class="error">{{r.error}} · {{'Needs manual review' if r.disabled else 'Retry scheduled'}}. Previous evidence may be outdated.</p>{% endif %}
+{% if r.pending %}<p class="amber">Observed {{badges[e.status]|lower}}. Confirmation requires another successful check after {{r.confirm_at|stamp}}.</p>{% endif %}
+{% if e %}<p>{{e.reason}}</p>
+{% if e.file %}<code>{{e.file}}</code>
+<p>Requires Python {{e.requires or 'undeclared'}} · Uploaded {{e.uploaded or 'time unavailable'}}</p>
+{% elif e.alternatives %}<p class="help">Examples of excluded files</p>{% for alt in e.alternatives %}<p><code>{{alt.file}}</code> · {{alt.reason}}</p>{% endfor %}{% endif %}
+<p class="mono">{{e.wheelCount}} active wheels · PyPI #{{e.serial}} · Observed {{e.checked|stamp}}</p>{% endif %}
+<a href="https://pypi.org/project/{{r.name}}/{{(e.version+'/') if e and e.version else ''}}#files" target="_blank" rel="noopener">PyPI files ↗</a>
+</div></details>
+{% endfor %}</div>
+<p hidden id="all-hidden">Every project has a matching wheel.</p>
+<section class="lower">
+<div><div class="subhead"><h2>Change history</h2>
+<form action="/missions/{{m.id}}" method="get"><select name="rev" aria-label="Revision">{% for i in range(m.active_revision,0,-1) %}<option value="{{i}}" {% if i==m.revision %}selected{% endif %}>Revision {{i}}</option>{% endfor %}</select><button>View</button></form></div>
+<div id="history">{% for h in history %}
+<details data-name="{{h.id}}"><summary><b>{{h.project}}</b><span class="mono">{{h.kind}}</span><span class="chev">＋</span></summary>
+<div class="evidence-body"><p>{{h.at|stamp}}</p>
+{% for item in [h.before,h.after] if item %}<p>{{'Before' if item==h.before else 'Observed'}} · {{item.version or '—'}} · {{badges[item.status]}} · #{{item.serial}}</p>
+<code>{{item.file or item.reason}}</code>{% endfor %}</div></details>
+{% else %}<p class="help">No baseline yet. Waiting for a successful observation.</p>{% endfor %}</div></div>
+<div class="stream"><div class="subhead"><h2>Worker activity</h2><span id="connection" class="mono">{{'History' if old else 'UTC'}}</span></div>
+<div id="events" {% if not old %}data-key="{{m.id}}" data-revision="{{m.revision}}"{% endif %} tabindex="0" aria-live="polite">
+{% for event in events %}<div data-id="{{event.id}}"><time>{{(event.at|iso)[11:19]}}</time><span>{{event.kind|upper}}</span><p>{{event.message}}</p></div>{% endfor %}
+</div></div></section>
+{% if not old %}<div class="bottom"><a href="/share/{{m.id}}">Share a copy</a><a href="/missions/new?clone={{m.id}}">Duplicate mission</a><form action="/missions/{{m.id}}/archive" method="post"><button>Archive mission</button></form></div>{% endif %}
+{% endblock %}

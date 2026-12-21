@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}Compare targets{% endblock %}
+{% block main %}{% set m=comparison %}
+<a class="back" href="/missions/{{m.id}}">← {{m.name}}</a>
+<div class="heading"><div><p class="kicker">Cached preview · Revision {{m.revision}}</p><h1>Compare targets</h1></div>
+<div class="actions"><a class="cta" href="/missions/{{m.id}}/report" download="ryvex-wheels.html">Offline report ↓</a><a class="button" href="/v1/missions/{{m.id}}/compare" download="target-comparison.json">Export JSON ↓</a></div></div>
+<p class="desc">Each row uses one PyPI observation across all four Windows targets. Select a result to inspect its file or reason. These previews do not change your mission or confirm alerts. The offline report includes package names and version rules. It omits your mission title and account details.</p>
+<section class="matrix">
+<div class="matrix-row matrix-heading"><div>Packages <span class="mono">{{m.rows|length}}</span></div>
+{% for key,label in targets.items() %}<div class="{{'chosen' if key==m.target}}">
+<b>{{label|replace('.0 · Windows ', ' · ')}}</b>
+<p>{{m.totals[key]}} / {{m.rows|length}} matched</p>
+{% if key==m.target %}<span class="good">Current target</span>{% else %}<a href="/missions/new?clone={{m.id}}&amp;compare_to={{key}}">Copy to target ↗</a>{% endif %}
+</div>{% endfor %}
+</div>
+{% for r in m.rows %}
+<div class="matrix-row matrix-body">
+<div><a href="https://pypi.org/project/{{r.name}}/#files" target="_blank" rel="noopener">{{r.name}} ↗</a>
+<p class="mono">{{r.rule or 'Latest stable'}}</p><p class="mono">#{{r.serial or '—'}}</p></div>
+{% for key,label in targets.items() %}{% set e=r.cells[key] %}
+<details class="matrix-cell {{'chosen' if key==m.target}}">
+<summary><span class="target-small">{{label|replace('.0 · Windows ', ' · ')}}</span>
+<span class="label {{e.status}}">{{badges[e.status]}}</span><span class="chev">＋</span></summary>
+<div><p class="mono">{{e.version or '—'}} · {{r.checked|stamp}}</p>
+<p>{{e.reason or 'A fresh check is required.'}}</p>
+{% if e.file %}<code>{{e.file}}</code><p>Requires Python {{e.requires or 'undeclared'}}</p>
+{% elif e.alternatives %}<p>Excluded file</p><code>{{e.alternatives[0].file}}</code><p>{{e.alternatives[0].reason}}</p>{% endif %}</div>
+</details>
+{% endfor %}</div>
+{% endfor %}
+</section>
+<div class="mobile-copy"><h2>Monitor another target</h2>
+{% for key,label in targets.items() %}<div class="pick"><span>{{label|replace('.0 · Windows ', ' · ')}} <b>{{m.totals[key]}} / {{m.rows|length}}</b></span>
+{% if key==m.target %}Current{% else %}<a href="/missions/new?clone={{m.id}}&amp;compare_to={{key}}">Copy ↗</a>{% endif %}</div>{% endfor %}
+</div>
+{% endblock %}

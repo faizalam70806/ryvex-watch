@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Account{% endblock %}
+{% block main %}
+<div class="heading"><div><p class="kicker">Private workspace</p><h1>My account</h1></div>
+<form method="post" action="/logout"><button>Sign out here</button></form></div>
+<div class="account-layout">
+<aside class="account-profile">
+<div class="account-art"><img src="/static/kestrel.svg" alt=""></div>
+<div class="account-info">
+<p class="kicker">{{'Google sign-in' if beta else 'Pilot sign-in'}}</p>
+<h2>{{member.handle}}</h2><p>Joined {{ member.created|stamp }}</p>
+<dl>{% for label,count in counts.items() %}<div><dt>{{label}}</dt><dd>{{count}}</dd></div>{% endfor %}</dl>
+<p>{% if member.alias %}Public alias <b>{{member.alias}}</b>{% else %}Your private handle stays off public copies.{% endif %}</p>
+<a href="/sharing">Manage shared copies ↗</a>
+</div></aside>
+<div class="account-settings">
+<section>
+<div class="subhead"><h2>Active sessions</h2><span class="mono">{{sessions|length}} open</span></div>
+{% for item in sessions %}<div class="session-line">
+<span class="session-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4M7 21h10"/></svg></span>
+<div><strong>{{'This browser' if item.current_browser else 'Another session'}}</strong><p>Expires {{item.expires|stamp}}</p></div></div>{% endfor %}
+<p>Ending sessions invalidates unused sign-in codes. Your scheduled checks continue.</p>
+<div class="actions">
+{% if sessions|length>1 %}<form method="post" action="/account/sessions/others"><button>Sign out other sessions</button></form>{% endif %}
+<form method="post" action="/account/sessions/all"><button>Sign out everywhere</button></form>
+</div></section>
+<section><h2>Download your data</h2><p>The private JSON file includes your rules, mission history, evidence, feedback, subscriptions and inbox. Keep it private.</p>
+<form method="post" action="/account/export"><button class="button">Download JSON ↓</button></form></section>
+<section class="account-danger"><details><summary>Delete this account</summary>
+<p>This immediately ends all sessions, stops your missions and withdraws your public copies. The worker then permanently removes your account and its history. Other people’s independent copies and shared registry observations remain. Backups may retain older records.</p>
+<p>Sign in again if you started this session more than 10 minutes ago.</p>
+<form action="/account/delete" method="post">
+<label>Type <b>{{member.handle}}</b> to confirm<input name="handle" type="text" autocomplete="off" maxlength="30" required></label>
+<label><input name="understood" type="checkbox" value="delete" required> I understand this cannot be undone.</label>
+<button>Delete my account permanently</button>
+</form></details></section>
+</div></div>
+{% endblock %}

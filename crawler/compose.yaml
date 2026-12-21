@@ -1,0 +1,74 @@
+name: ryvex-local
+x-python: &python
+  image: ryvex-watch:pilot
+  build: .
+  environment:
+    RYVEX_DATABASE_URL: postgresql+psycopg://ryvex_app@db:5432/ryvex
+    PGPASSWORD: ${RYVEX_DB_PASSWORD:?Set a dedicated local application password}
+  read_only: true
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=64m
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ryvex
+      POSTGRES_PASSWORD: ${RYVEX_ADMIN_PASSWORD:?Set a separate local administrator password}
+      RYVEX_WORKER_PASSWORD: ${RYVEX_WORKER_PASSWORD:?Set a separate worker password}
+      RYVEX_WEB_PASSWORD: ${RYVEX_WEB_PASSWORD:?Set a separate web login password}
+      RYVEX_DB_PASSWORD: ${RYVEX_DB_PASSWORD:?Set a dedicated local application password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-pilot.sql:/docker-entrypoint-initdb.d/10-ryvex.sql:ro
+      - ./init-web.sql:/docker-entrypoint-initdb.d/20-web.sql:ro
+      - ./init-worker.sql:/docker-entrypoint-initdb.d/30-worker.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ryvex"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *python
+    command: ["python", "-m", "app.db.migrate", "--web-policies"]
+    depends_on:
+      db:
+        condition: service_healthy
+  worker:
+    <<: *python
+    environment:
+      RYVEX_DATABASE_URL: postgresql+psycopg://ryvex_worker@db:5432/ryvex
+      PGPASSWORD: ${RYVEX_WORKER_PASSWORD:?Set a separate worker password}
+    command: ["python", "-m", "app.jobs.worker"]
+    stop_grace_period: 45s
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.preflight", "--worker"]
+      interval: 20s
+      timeout: 8s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: on-failure
+  web:
+    <<: *python
+    environment:
+      RYVEX_DATABASE_URL: postgresql+psycopg://ryvex_web@db:5432/ryvex
+      PGPASSWORD: ${RYVEX_WEB_PASSWORD:?Set a separate web login password}
+    command: ["python", "-m", "uvicorn", "app.web.container:pilot", "--factory", "--host", "0.0.0.0", "--port", "8182", "--no-proxy-headers", "--no-access-log", "--timeout-graceful-shutdown", "4"]
+    ports:
+      - "127.0.0.1:8182:8182"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8182/health',timeout=3).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: on-failure
+volumes:
+  pgdata: {}

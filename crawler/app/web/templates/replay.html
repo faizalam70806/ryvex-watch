@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Offline replay{% endblock %}
+{% block main %}
+<a href="/inbox" class="back">← Inbox</a>
+<section class="heading"><div><p class="kicker">Synthetic replay · offline</p><h1>When a wheel arrives late</h1>
+<p class="desc">Two example missions share a package. This simulation runs the real decision rules in a temporary database. It never writes to your inbox or contacts PyPI.</p></div></section>
+<h2>Replay timeline</h2>
+<p class="help">Elapsed time is simulated. Expand a step to inspect the decision.</p>
+<div class="evidence">
+{% for step in report.timeline %}<details><summary><b>{{step.action}}</b><span class="mono">+{{step.seconds//60}} min</span>
+<span class="label {{step.status}}">{{badges[step.status]}}</span><span class="chev">＋</span></summary>
+<div class="evidence-body"><p>{{'All checks are current and matched.' if step.all_matched else 'An all-clear would be premature.'}} Example inbox count · {{step.inbox}}</p></div>
+</details>{% endfor %}
+</div>
+<section class="empty"><p class="kicker">Simulated inbox · no email sent</p><h2>Last blocker cleared</h2>
+<p>{{report.delivery.covered|join(' and ')}} share this notice.</p><code>{{report.delivery.file}}</code>
+<p class="help">After two missed intervals the same result becomes <strong>{{report.after_two_missed_checks}}</strong>. A new check is required.</p>
+<a class="cta" href="/missions/new">Build a real mission →</a></section>
+{% endblock %}

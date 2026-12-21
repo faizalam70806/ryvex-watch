@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Missions{% endblock %}
+{% block main %}
+<section class="heading">
+<div><p class="kicker">01 / Workspace</p><h1>{{'Archived missions' if archived else 'My missions'}}</h1></div>
+<a class="cta" href="/missions/new">＋ New mission</a>
+</section>
+<div class="switch"><a class="{{'current' if not archived}}" href="/missions">Current</a><a class="{{'current' if archived}}" href="/missions?archived=true">Archived</a>{% if rows %}<input type="search" placeholder="Filter by name or package" id="filter" aria-label="Filter by name or package">{% endif %}</div>
+{% if rows %}
+<section id="mission-list">
+{% for m in rows %}
+<article class="mission filterable" data-text="{{m.name}} {{m.rules|join(' ')}}">
+<div class="idbox"><span class="numeral">{{'%02d'|format(loop.index)}}</span>
+<div><h2>{% if not archived %}<a href="/missions/{{m.id}}">{{m.name}} <span>↗</span></a>{% else %}{{m.name}}{% endif %}</h2>
+<p class="mono">{{ targets[m.target] }} · {{cadences[m.cadence]}}</p>
+<div class="project-names">{{(m.rules|list)[:5]|join(' · ')}}{% if m.total>5 %} +{{m.total-5}}{% endif %}</div></div></div>
+{% if archived %}
+<form method="post" action="/missions/{{m.id}}/restore"><button>Restore paused</button></form>
+{% else %}
+<div class="results"><b>{{m.matched}} / {{m.total}} matched</b><div class="track"><i style="width:{{100*m.matched/m.total}}%"></i><em style="width:{{100*m.gaps/m.total}}%"></em></div></div>
+<span class="label {{'pending' if m.paused else 'match' if m.ready else 'gap' if m.gaps else 'waiting'}}">{{'Paused' if m.paused else 'All matched' if m.ready else (m.gaps|string+' gap'+('s' if m.gaps!=1 else '')) if m.gaps else 'Checking'}}</span>
+{% endif %}
+</article>
+{% endfor %}</section><p id="no-hits" hidden>No missions match this filter.</p>
+{% elif archived %}<div class="empty"><h2>No archived missions</h2><p>Archive a mission to stop its checks and keep its history.</p></div>
+{% else %}
+<div class="empty with-web"><div><h2>Give Kestrel a watchlist.</h2><p>Choose the packages blocking an upgrade. While your worker runs, it keeps checking even after you close this tab.</p>
+<a class="cta" href="/missions/new?project=numpy,pandas,duckdb,pyarrow">Start with four data packages →</a></div>
+<img src="/static/kestrel.svg" alt=""></div>
+{% endif %}
+{% endblock %}

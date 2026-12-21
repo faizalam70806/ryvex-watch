@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Inbox{% endblock %}
+{% block main %}<div class="heading"><div><p class="kicker">02 / Confirmed changes</p><h1>Inbox</h1></div><a class="button" href="/replay">See a simulated alert →</a></div>
+{% for n in rows %}
+<article id="notice-{{n.id}}" class="notice {{'read' if n.seen}}">
+<div><h2>{{'Last blocker cleared' if n.kind=='ready' else 'Files withdrawn' if n.kind=='withdrawn' else 'Wheel match lost'}}</h2><p class="mono">{{n.created|stamp}}</p>
+{% for i in n["items"] %}<p>{% if not i.archived %}<a href="{% if i.public %}/watch/{{i.mission}}{% else %}/missions/{{i.mission}}?rev={{i.revision}}{% endif %}">{{i.name}} ↗</a>{% else %}{{i.name}} · Archived{% endif %} · {{i.project}} · {{targets[i.target]}}</p>{% endfor %}
+<details class="decision">
+<summary>{{('Your decision · ' ~ decisions[n.decision]) if n.decision else 'Did this alert change your plans?'}}</summary>
+<p>Optional and private. {% if beta %}Verified beta members’ answers contribute to the operator’s aggregate report.{% else %}This workspace is outside the beta metrics.{% endif %} Your answer doesn’t change the evidence or mark the alert read.</p>
+<form action="/inbox/{{n.id}}/decision{{('?before=' ~ before) if before}}" method="post">
+{% for key,label in decisions.items() %}<button name="choice" value="{{key}}" aria-pressed="{{'true' if n.decision==key else 'false'}}">{{label}}</button>{% endfor %}
+{% if n.decision %}<button name="choice" value="clear">Clear answer</button>{% endif %}
+</form>
+</details></div>
+{% if not n.seen %}<form action="/inbox/{{n.id}}/read{{('?before=' ~ before) if before}}" method="post"><button>Mark read</button></form>{% endif %}</article>
+{% else %}<section class="empty"><h2>No confirmed changes yet</h2><p>Your first checks set the baseline. When the last blocker clears or a match is lost, you’ll see it here. No email is sent.</p><a href="/missions">Review missions →</a></section>{% endfor %}
+{% if older or before %}<nav aria-label="Inbox pages" class="actions">
+{% if before %}<a class="button" href="/inbox">← Latest alerts</a>{% endif %}
+{% if older %}<a class="button" href="/inbox?before={{older}}">Older alerts →</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block title %}{{copy.name}}{% endblock %}
+{% block main %}
+<a class="back" href="/discover">← Discover</a><div class="heading"><div><p class="kicker">Reviewed copy · Fixed rules{% if alias %} · by {{alias}}{% endif %}</p><h1>{{copy.name}}</h1>
+<p class="mono">{{targets[copy.target]}} · {{cadences[copy.cadence]}}</p></div>
+<div class="actions">
+{% if signed_in %}
+{% if copy.own %}<a class="button" href="/sharing">Manage listing</a>
+{% elif following %}
+<form action="/watch/{{copy.id}}/{{'unmute' if following.muted else 'mute'}}" method="post"><button>{{'Unmute' if following.muted else 'Mute'}}</button></form>
+<form action="/watch/{{copy.id}}/unfollow" method="post"><button>Unfollow</button></form>
+{% else %}<form action="/watch/{{copy.id}}/follow" method="post"><button class="cta">Follow</button></form>{% endif %}
+<a href="/missions/new?fork={{copy.id}}" class="button">Make private copy ↗</a>
+{% else %}<a class="cta" href="/login">Sign in to follow →</a>{% endif %}
+</div></div>
+<section class="summary">
+<div class="headline"><span class="kicker">Wheel coverage</span><h2><span class="good">{{copy.matched}}</span> of {{copy.total}} matched</h2>
+<div class="track"><i style="width:{{100*copy.matched/copy.total}}%"></i><em style="width:{{100*copy.gaps/copy.total}}%"></em></div>
+<p>{{copy.gaps}} gap{{'s' if copy.gaps!=1}} · {{copy.total-copy.matched-copy.gaps}} unresolved</p></div>
+<div class="timing"><div>Oldest observation<b>{{copy.oldest|stamp}}</b></div><div>Next shared check<b>{{copy.next_due|stamp}}</b></div></div></section>
+<h2>Evidence</h2>
+<p class="help">Open a row for the latest observation. Pending results still need confirmation. A wheel match does not guarantee a working build.</p>
+<div class="evidence">
+{% for row in rows %}{% set e=row.observed %}
+<details><summary><b>{{row.name}}</b><span class="mono">{{e.version if e and e.version else '—'}}</span><span class="label {{row.status}}">{{badges[row.status]}}</span><span class="chev">＋</span></summary>
+<div class="evidence-body"><p>Rule · {{row.rule or 'Latest stable'}}</p>
+{% if row.status in ('error','stale') %}<p class="error">Waiting for reliable data. Previous evidence may be outdated.</p>{% endif %}
+{% if e %}<p>{{e.reason}}</p><code>{{e.file or ''}}</code>
+{% for alt in e.alternatives %}<p><code>{{alt.file}}</code> · {{alt.reason}}</p>{% endfor %}
+<p class="mono">{{e.wheelCount}} wheels · PyPI #{{e.serial}} · {{e.checked|stamp}}</p>{% endif %}
+<a href="https://pypi.org/project/{{row.name}}/{{(e.version+'/') if e and e.version else ''}}#files" rel="noopener" target="_blank">PyPI files ↗</a></div></details>
+{% endfor %}</div>
+<div class="recent"><h2>Confirmed changes</h2><p class="mono">Listed {{copy.published|stamp}}</p>
+{% for c in changes %}<div class="notice" id="change-{{c.reference}}"><div><b>{{c.project}} · {{badges[c.before.status]}} → {{badges[c.after.status]}}</b>
+<p class="mono">{{c.at|stamp}}</p><p><code>{{c.before.file or c.before.reason}}</code> · PyPI #{{c.before.serial}}</p>
+<p><code>{{c.after.file or c.after.reason}}</code> · PyPI #{{c.after.serial}}</p>
+{% if c.flagged %}<p class="amber">Evidence reported for review. Check the original files.</p>{% endif %}
+{% if can_rate and following %}
+{% if c.response and c.response.moderation %}<p>Response reviewed</p>{% else %}
+<form method="post" class="actions feedback" action="/watch/{{copy.id}}/feedback/{{c.reference}}">
+{% for k,v in choices.items() %}<button name="choice" value="{{k}}" aria-pressed="{{'true' if c.response and c.response.choice==k else 'false'}}">{{v}}</button>{% endfor %}
+{% if c.response and c.response.choice!='clear' %}<button name="choice" value="clear">Clear</button>{% endif %}</form>
+{% endif %}{% endif %}
+</div></div>
+{% else %}<p>No confirmed changes since publication.</p>{% endfor %}</div>
+{% endblock %}

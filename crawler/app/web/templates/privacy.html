@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Privacy{% endblock %}
+{% block main %}
+<article class="privacy">
+<p class="kicker">Ryvex Watch · {{'Private beta' if beta else 'Member pilot' if members else 'Local edition'}}</p><h1>How your data is used</h1>
+<h2>What the crawler checks</h2>
+<p>Ryvex requests public metadata for selected packages from PyPI. PyPI receives the service’s network request, including the package name. Ryvex shares a check between overlapping missions. Your private title, runtime choice and version constraints stay in the application.</p>
+<h2>Access to your workspace</h2>
+{% if beta %}<p>Google handles sign-in. Ryvex requests an account identifier and stores a keyed reference to it alongside your private handle. Ryvex does not request your contacts, Google email or profile. A five-minute browser cookie connects your sign-in request to the return from Google. A separate session cookie lasts up to 12 hours.</p>
+{% elif members %}<p>This installation uses operator-issued sign-in codes and a browser session cookie lasting up to 12 hours. Codes expire after 15 minutes. Other services on this host may share the same cookie boundary.</p>
+{% else %}<p>This local installation has one trusted workspace. Anyone who can reach it can see and change its contents. Keep it on this computer and avoid forwarding the port.</p>{% endif %}
+<p>The operator can administer the database. It stores missions, revision history, source evidence, check events and inbox items. Archiving keeps the records. Downloads may reveal your package list and other private details.</p>
+<p>Answering an inbox question is optional. Answers are stored with the alert. The operator can review aggregate counts of decisions by verified, linked beta members. Reading an alert never counts as taking action. You can change or clear your response from the inbox.</p>
+<h2>What becomes public</h2>
+<p>Only a separate copy submitted for review and approved by the operator appears in the directory. Visitors can see the copy’s title, packages, rules, target, timing and results. An optional alias can appear with your listings and ranking. A report can flag a discovery without displaying the voter’s handle.</p>
+<p>Withdrawal delists the copy and ends subscriptions. Other people may retain independent copies, screenshots and exported files.</p>
+{% if members %}<h2>Your choices</h2>
+<p>Open My account after sign-in to download your records, end sessions or request permanent deletion. Deletion stops checks and withdraws copies immediately. The worker then removes the workspace and associated history. Shared registry results and earlier backups can remain. Contact the operator who invited you for help with access or backup retention.</p>
+<a class="button" href="{{'/account' if signed_in else '/login'}}">{{'My account' if signed_in else 'Sign in'}}</a>
+{% else %}<p>For local backups and recovery, see the operations guide included with this installation.</p><a class="button" href="/missions">My missions</a>{% endif %}
+</article>{% endblock %}

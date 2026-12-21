@@ -1,7 +1,9 @@
 """Local regression tests. No live network requests."""
-from concurrent.futures import ThreadPoolExecutor
+
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import Mock, patch
+
 from worker import Crawler, match, summarize
 
 ARM = "cp315-win_arm64"
@@ -9,8 +11,11 @@ X64 = "cp315-win_amd64"
 
 
 def index(*files):
-    return {"name": "numpy", "meta": {"_last-serial": 123},
-            "files": [{"filename": "numpy-" + f, "yanked": False} for f in files]}
+    return {
+        "name": "numpy",
+        "meta": {"_last-serial": 123},
+        "files": [{"filename": "numpy-" + f, "yanked": False} for f in files],
+    }
 
 
 class TestWorker(unittest.TestCase):
@@ -25,7 +30,9 @@ class TestWorker(unittest.TestCase):
         self.assertIsNone(match(data, X64))
 
     def test_source_only_latest(self):
-        data = summarize("numpy", index("1.0-py3-none-any.whl", "2.0.tar.gz", "3.0rc1-py3-none-any.whl"))
+        data = summarize(
+            "numpy", index("1.0-py3-none-any.whl", "2.0.tar.gz", "3.0rc1-py3-none-any.whl")
+        )
         self.assertEqual(data["version"], "2.0")
         self.assertIsNone(match(data, ARM))
 

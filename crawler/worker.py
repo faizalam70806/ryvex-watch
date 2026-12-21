@@ -1,21 +1,38 @@
 """Kestrel's local, allowlisted metadata crawler. Never fetches distributions."""
-from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 import json
-from pathlib import Path
 import sqlite3
 import threading
 import time
+from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib import error, request
 
 from packaging import tags, utils
 from packaging.specifiers import SpecifierSet
 
 ROOT = Path(__file__).resolve().parent
-NAMES = frozenset("numpy pyarrow duckdb pandas scipy numba orjson lxml grpcio pillow fastapi pygame".split())
+NAMES = frozenset(
+    [
+        "numpy",
+        "pyarrow",
+        "duckdb",
+        "pandas",
+        "scipy",
+        "numba",
+        "orjson",
+        "lxml",
+        "grpcio",
+        "pillow",
+        "fastapi",
+        "pygame",
+    ]
+)
 TARGETS = {
     f"cp3{minor}-{platform}": (minor, platform)
-    for minor in (14, 15) for platform in ("win_amd64", "win_arm64")
+    for minor in (14, 15)
+    for platform in ("win_amd64", "win_arm64")
 }
 MAX_BYTES = 16 * 1024 * 1024
 TTL = 600
@@ -49,7 +66,7 @@ def summarize(name, index):
             wheels.append([filename, row.get("requires-python")])
     if newest is None:
         raise ValueError("No stable release")
-    return dict(version=str(newest), wheels=sorted(wheels), serial=index["meta"]["_last-serial"])
+    return {"version": str(newest), "wheels": sorted(wheels), "serial": index["meta"]["_last-serial"]}
 
 
 def match(summary, target):
@@ -71,8 +88,10 @@ class NoRedirect(request.HTTPRedirectHandler):
 
 
 def fetch(name, etag):
-    headers = {"Accept": "application/vnd.pypi.simple.v1+json",
-               "User-Agent": "Ryvex-Watch/0.1 (+https://github.com/faizalam70806)"}
+    headers = {
+        "Accept": "application/vnd.pypi.simple.v1+json",
+        "User-Agent": "Ryvex-Watch/0.1 (+https://github.com/faizalam70806)",
+    }
     if etag:
         headers["If-None-Match"] = etag
     req = request.Request(f"https://pypi.org/simple/{name}/", headers=headers)
@@ -106,7 +125,9 @@ class Crawler:
             raise ValueError("Outside approved network")
         # One shared request lane prevents overlapping tabs from duplicating work.
         with self.lock:
-            row = self.db.execute("SELECT checked,etag,facts FROM latest WHERE name=?", (name,)).fetchone()
+            row = self.db.execute(
+                "SELECT checked,etag,facts FROM latest WHERE name=?", (name,)
+            ).fetchone()
             checked, etag, payload = row or (0, None, None)
             facts = json.loads(payload) if payload else None
             source = "cache"
@@ -130,12 +151,20 @@ class Crawler:
                 facts = fresh if fresh is not None else facts
                 checked = time.time()
                 with self.db:
-                    self.db.execute("INSERT OR REPLACE INTO latest VALUES (?,?,?,?)",
-                                    (name, checked, etag, json.dumps(facts)))
-            return dict(project=name, target=target, version=facts["version"],
-                        file=match(facts, target), serial=facts["serial"],
-                        wheelCount=len(facts["wheels"]), source=source,
-                        checked=datetime.fromtimestamp(checked, timezone.utc).isoformat(timespec="seconds"))
+                    self.db.execute(
+                        "INSERT OR REPLACE INTO latest VALUES (?,?,?,?)",
+                        (name, checked, etag, json.dumps(facts)),
+                    )
+            return {
+                "project": name,
+                "target": target,
+                "version": facts["version"],
+                "file": match(facts, target),
+                "serial": facts["serial"],
+                "wheelCount": len(facts["wheels"]),
+                "source": source,
+                "checked": datetime.fromtimestamp(checked, UTC).isoformat(timespec="seconds"),
+            }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -145,7 +174,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; connect-src 'self'; frame-ancestors 'none'")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; connect-src 'self'; frame-ancestors 'none'",
+        )
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         try:
@@ -166,12 +198,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {})
 
     def do_POST(self):
-        if (self.headers.get("Host") != f"127.0.0.1:{PORT}"
-                or self.headers.get("Origin") != f"http://127.0.0.1:{PORT}"
-                or self.headers.get("X-Kestrel") != "scan"):
+        if (
+            self.headers.get("Host") != f"127.0.0.1:{PORT}"
+            or self.headers.get("Origin") != f"http://127.0.0.1:{PORT}"
+            or self.headers.get("X-Kestrel") != "scan"
+        ):
             return self.send(403, {})
         bits = self.path.split("/")
-        if len(bits) != 5 or bits[:3] != ["", "api", "scan"] or bits[3] not in NAMES or bits[4] not in TARGETS:
+        if (
+            len(bits) != 5
+            or bits[:3] != ["", "api", "scan"]
+            or bits[3] not in NAMES
+            or bits[4] not in TARGETS
+        ):
             return self.send(404, {"error": "Unknown project or target"})
         try:
             result = self.server.crawler.scan(bits[3], bits[4])

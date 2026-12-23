@@ -1,6 +1,6 @@
 # Ryvex Watch · AI handoff
 
-[Private GitHub repository](https://github.com/faizalam70806/ryvex-watch) · `main` · application baseline `6ee1518e0941eb89ae7d2aa328afcb5898f86ba2` (v0.18-local, schema 009). Later commits add rehearsal scripts, tests and documentation. Use Git for the current tip.
+[Private GitHub repository](https://github.com/faizalam70806/ryvex-watch) · `main` · application baseline `6ee1518e0941eb89ae7d2aa328afcb5898f86ba2` (v0.18-local, schema 009). Later commits add rehearsal scripts, a read-only operator command, tests and documentation. Use Git for the current tip.
 
 **The local upgrade rehearsal is complete.** Kestrel already checks PyPI wheel availability for Windows upgrades, shares observations, records evidence and delivers scoped alerts and corrections. No real cohort, host or Google client yet. Keep existing desktop records, credentials and participant data out of tests and Git. No spending, deployment or outreach without explicit authorization.
 

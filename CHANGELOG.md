@@ -1,5 +1,10 @@
 # Ryvex Watch changelog
 
+## v0.18-local · Evidence reach for operators · 23 December 2026
+
+- Added `python -m app.pilot reach RESPONSE_ID`. It shows how many active watches and unmarked alerts share a reported result, without changing anything or naming private watches. A [correction](crawler/docs/CORRECTIONS.md) still covers only one listing.
+- No migration. Repeated the Compose upgrade rehearsal with this build.
+
 ## v0.18-local · Populated upgrade rehearsal · 23 December 2026
 
 - Added [upgrade rehearsal scripts](crawler/docs/UPGRADE.md) that seed the previous release, upgrade it, apply a correction, restore a backup and roll back. One runs on SQLite from Git history. The other runs the beta Compose stack on an empty, offline Docker host.

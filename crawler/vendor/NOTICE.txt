@@ -21,6 +21,7 @@ SOFTWARE.
 
 JetBrains Mono © 2019-2023 The JetBrains Mono Project Authors
 Space Grotesk © 2017-2020 The Space Grotesk Project Authors
+Gabarito © 2023 The Gabarito Project Authors (reduced to Latin characters)
 License: OFL-1.1
  This Font Software is licensed under the SIL Open Font License, Version 1.1.
  This license is copied below, and is also available with a FAQ at:

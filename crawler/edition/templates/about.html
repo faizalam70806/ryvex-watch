@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}How Ryvex works{% endblock %}
+{% block opening %}<div class="title wide"><h1>How Ryvex works</h1>
+<p>A new Python version is only useful once your packages support it. On Windows that usually means waiting for a wheel, a file pip can install without a compiler. Ryvex watches for those files so you don’t have to keep trying.</p></div>{% endblock %}
 {% block main %}
-<h1>How Ryvex works</h1>
 <div class="prose">
-<p class="lead">A new Python version is only useful once your packages support it. On Windows that usually means waiting for a wheel, a file pip can install without a compiler. Ryvex watches for those files so you don’t have to keep trying.</p>
 <h2>What Kestrel checks</h2>
 <p>Kestrel is the crawler. Every three hours it asks PyPI’s public index about {{projects|length}} packages and four targets: Python 3.15 and 3.14, each on Windows x64 and ARM64. It compares the file tags and the declared Python limits with your target. It never downloads or runs a package.</p>
 <h2>What a result means</h2>
@@ -16,9 +16,9 @@
 </dl>
 <p>A wheel is evidence, not a guarantee. Ryvex does not test the package, your code or other dependencies. Try the upgrade in a separate environment first.</p>
 <h2>How to get alerts</h2>
-<p>Choose your packages on the <a href="{{root}}">front page</a>, then add a feed to a reader{% if topics %} or subscribe to a target’s page on GitHub, which emails you{% endif %}. A saved watch also shows what changed since your last visit in that browser.</p>
+<p>Choose your packages on the <a href="{{root}}">front page</a>, then add a feed to a reader{% if topics %} or subscribe to a target’s page on GitHub, which emails you{% endif %}. A saved list also shows what changed since your last visit in that browser.</p>
 <h2 id="privacy">Privacy</h2>
-<p>Ryvex has no accounts, cookies, ads or analytics. Your watches are stored in your own browser. The part of a shared link that holds your package list stays in the browser and is not sent to the website’s server. Anyone you give the link to can read it, including the watch name.</p>
+<p>Ryvex has no accounts, cookies, ads or analytics. Your lists are stored in your own browser. The part of a shared link that holds your package list stays in the browser and is not sent to the website’s server. Anyone you give the link to can read it, including the list name.</p>
 <p>GitHub hosts this site and may log visits, as described in the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>. If you subscribe or post on GitHub, your GitHub profile may be visible there.</p>
 <h2>Found a mistake?</h2>
 <p><a href="{{repo}}/issues/new/choose">Report a wrong result or ask for a package</a>. Reports are public, so leave out private project details.</p>

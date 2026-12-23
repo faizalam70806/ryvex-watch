@@ -1,50 +1,68 @@
 {% extends "base.html" %}
-{% set first = targets|first %}
 {% block title %}Is your Python upgrade ready on Windows? Ryvex{% endblock %}
 {% block description %}See which of {{projects|length}} popular Python packages have a wheel for Python 3.15 and 3.14 on Windows x64 and ARM64. Checked every three hours. Free, no account.{% endblock %}
-{% block main %}
-<section class="opening">
-<div><h1>Is your Python upgrade ready on Windows?</h1>
-<p>Pick the packages you depend on. Kestrel checks PyPI every three hours for a wheel that your Python version and processor can install without compiling.</p>
-<p class="plain">Free. No account.</p></div>
-<a class="still" href="patrol/"><img src="assets/patrol.jpg" width="1200" height="630" alt="Kestrel, a wireframe spider, walking a network of package nodes"><span>Watch Kestrel’s patrol</span></a>
+{% block opening %}
+<section class="opening wide">
+<div class="pitch"><h1>Is your Python upgrade ready on Windows?</h1>
+<p>Find out before you install. Pick your packages and see which ones have a ready-made file for your new Python.</p>
+<form class="pickers" id="pickers" hidden>
+<fieldset><legend>Moving to Python</legend><div class="switch">
+{% for key, name in (("cp315", "3.15"), ("cp314", "3.14")) %}<label><input type="radio" name="python" value="{{key}}"{{" checked" if front.startswith(key)}}><span>{{name}}</span></label>{% endfor %}
+</div></fieldset>
+<fieldset><legend>Windows computer</legend><div class="switch">
+{% for key, name in (("win_amd64", "x64"), ("win_arm64", "ARM64")) %}<label><input type="radio" name="computer" value="{{key}}"{{" checked" if front.endswith(key)}}><span>{{name}}</span></label>{% endfor %}
+</div></fieldset>
+<p>Most Windows computers are x64.</p>
+</form>
+<p class="go"><a class="main" href="#board">Check my packages</a> <span>Free, no account</span></p>
+</div>
+<figure class="weave">{% include "web.html" %}
+<figcaption>Each thread is a package. <span class="key solid">Wheel available</span> <span class="key">None yet</span></figcaption></figure>
 </section>
+{% endblock %}
+{% block main %}
+<section class="saved wide" id="saved" hidden aria-labelledby="saved-title"><h2 id="saved-title">Your saved lists</h2><ul id="saved-list"></ul></section>
 
-<section id="saved" hidden aria-labelledby="saved-title"><h2 id="saved-title">Your saved watches</h2><ul id="saved-list"></ul></section>
-
-<div class="board" id="board">
-<section class="packages" aria-labelledby="packages-title">
-<div class="bar"><h2 id="packages-title">Packages</h2>
-<label class="target">Upgrading to <select id="target">{% for key, name in targets.items() %}<option value="{{key}}">{{name}}</option>{% endfor %}</select></label></div>
-<div class="starters" id="starters" hidden><span>Start with</span>
-{% for name, members in starters.items() %}<button type="button" data-pick="{{members|join(',')}}">{{name}}</button>{% endfor %}
-<button type="button" data-pick="">Clear</button></div>
+<div class="board wide" id="board">
+<section aria-labelledby="packages-title">
+<h2 id="packages-title">Which packages do you use?</h2>
+<div class="tools" id="starters" hidden><label class="find"><span class="unseen">Find a package</span><input type="search" id="find" placeholder="Find a package" autocomplete="off" spellcheck="false"></label>
+<span class="starters">{% for name, members in starters.items() %}<button type="button" data-pick="{{members|join(',')}}">{{name}}</button>{% endfor %}
+<button type="button" class="quiet" data-pick="" id="clear" hidden>Clear all</button></span></div>
 <ul class="rows" id="rows">
 {% for name, entry in projects.items() %}
-{% set found = entry.targets.get(first) %}
+{% set found = entry.targets.get(front) %}
 <li data-project="{{name}}">
-<div class="row"><label><input type="checkbox" value="{{name}}" hidden><b>{{name}}</b></label>
-<span class="version">{{(found.version if found) or ""}}</span>
-<span class="state {{found.shown if found else 'waiting'}}">{{labels[found.shown if found else 'waiting']}}</span>
-<a class="more" href="packages/{{name}}/">Details<span class="unseen"> for {{name}}</span></a></div>
+<label><input type="checkbox" value="{{name}}" hidden><b>{{name}}</b></label>
+<p><span class="state {{found.shown if found else 'waiting'}}">{{labels[found.shown if found else 'waiting']}}</span> <span class="version">{{(found.version if found) or ""}}</span></p>
+<a class="more" href="packages/{{name}}/">Details<span class="unseen"> for {{name}}</span></a>
 <div class="panel" hidden></div></li>
 {% endfor %}
 </ul>
-<noscript><p>This list shows {{targets[first]}}. Turn on JavaScript to choose another target or save a watch. Each package’s page lists every target.</p></noscript>
+<p class="missing" id="missing" hidden>Ryvex doesn’t check that package yet. <a href="{{repo}}/issues/new?template=package-request.yml">Ask for it on GitHub</a>.</p>
+<noscript><p>This list shows {{targets[front]}}. Turn on JavaScript to choose another target or save a list. Each package’s page shows every target.</p></noscript>
 </section>
 
 <aside class="answer" id="answer" hidden tabindex="-1" aria-labelledby="verdict">
-<div aria-live="polite"><h2 id="verdict"></h2><p id="why"></p></div>
-<div id="tools"><label>Name this watch<input id="name" maxlength="48" placeholder="Data lab upgrade" autocomplete="off"></label>
+<div class="result"><div class="dial" id="dial"></div>
+<div aria-live="polite"><h2 id="verdict"></h2><p id="why"></p></div></div>
+<div id="tools"><label>Name this list<input id="name" maxlength="48" placeholder="Data lab upgrade" autocomplete="off"></label>
 <div class="buttons"><button type="button" class="main" id="save">Save in this browser</button><button type="button" id="share">Copy link</button></div>
 <p id="done" role="status"></p></div>
-<div class="alerts"><h3>Get told when this changes</h3>
-<p>{% if topics %}<a id="mail" href="#">Subscribe by email on GitHub</a> with a free GitHub account. {% endif %}Or add a feed to any reader:</p>
+<div class="alerts"><h3>Hear when this changes</h3>
+<p>{% if topics %}<a id="mail" href="#">Get emails through GitHub</a> with a free account. {% endif %}Or add a feed to your reader:</p>
 <ul id="feeds"></ul></div>
 <p class="limit">A wheel means pip can install the package without compiling it. It does not test your code or the package’s other dependencies.</p>
 </aside>
 </div>
 <a class="brief" id="brief" href="#answer" hidden><b id="brief-text"></b><span>See answer</span></a>
+
+<section class="kestrel"><div class="wide">
+<a href="patrol/"><img src="assets/patrol.jpg" width="1200" height="630" loading="lazy" alt="Kestrel, a faceted 3D spider, crossing a network of package nodes"></a>
+<div><h2>Kestrel does the checking</h2>
+<p>Every three hours this crawler asks PyPI about each package. When something looks new, it waits and checks again before telling you, so a half-finished upload never counts as good news.</p>
+<p><a class="main" href="patrol/">Watch the 3D patrol</a> <a href="about/">How results are decided</a></p></div>
+</div></section>
 {% endblock %}
 {% block scripts %}<script id="topics" type="application/json">{{ {"repo": repo, "topics": topics}|tojson }}</script>
 <script src="assets/versions.js?v={{version}}"></script><script src="assets/home.js?v={{version}}"></script>{% endblock %}

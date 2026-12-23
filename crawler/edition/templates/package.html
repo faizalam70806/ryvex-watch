@@ -4,18 +4,18 @@
 {% block description %}{% for t, found in entry.targets.items() %}{{targets[t]}}: {{labels[found.shown]|lower}}{{". " if not loop.last else "."}}{% endfor %}{% endblock %}
 {% block head %}{% for t, label in targets.items() %}<link rel="alternate" type="application/atom+xml" title="{{name}}, {{label}}" href="{{root}}feeds/{{t}}/{{name}}.xml">
 {% endfor %}{% endblock %}
+{% block opening %}<div class="title wide"><h1>{{name}}</h1>
+<p>Wheels for new Python versions on Windows, last checked <time datetime="{{entry.checked|iso}}" data-ago="{{entry.checked}}">{{entry.checked|words}}</time>.</p></div>{% endblock %}
 {% block main %}
-<h1>{{name}}</h1>
-<p class="lead">Wheels for new Python versions on Windows, last checked <time datetime="{{entry.checked|iso}}" data-ago="{{entry.checked}}">{{entry.checked|words}}</time>.</p>
 {% if entry.error %}<p class="warning">The latest check failed: {{entry.error}}. The results below are from the last successful check.</p>{% endif %}
 <ul class="targets">
 {% for t, found in entry.targets.items() %}
-<li id="{{t}}"><div class="row"><h2>{{targets[t]}}</h2><span class="state {{found.shown}}" data-checked="{{entry.checked}}">{{labels[found.shown]}}</span></div>
+<li id="{{t}}"><h2>{{t|runtime}}</h2><span class="state {{found.shown}}" data-checked="{{entry.checked}}">{{labels[found.shown]}}</span>
 <p>{% if found.version %}Version {{found.version}}. {% endif %}{{found.reason}}</p>
 {% if found.file %}<p><code>{{found.file}}</code></p>{% endif %}
 {% if found.next %}<p>A newer check found: {{labels[found.next.status]|lower}}{% if found.next.version %} for version {{found.next.version}}{% endif %}. Kestrel is waiting for a second check before it reports this.</p>{% endif %}
 {% if found.others %}<details><summary>Closest files that do not match</summary><ul>{% for o in found.others %}<li><code>{{o.file}}</code> {{o.reason}}</li>{% endfor %}</ul></details>{% endif %}
-<p class="links"><a href="{{root}}#target={{t}}&amp;{{name}}=">Add to a watch</a> <a href="{{root}}feeds/{{t}}/{{name}}.xml">Feed</a>{% if found.version %} <a href="https://pypi.org/project/{{name}}/{{found.version}}/#files" rel="noopener">Files on PyPI</a>{% endif %}</p></li>
+<p class="links"><a href="{{root}}#target={{t}}&amp;{{name}}=">Start a list with {{name}}</a> <a href="{{root}}feeds/{{t}}/{{name}}.xml">Feed</a>{% if found.version %} <a href="https://pypi.org/project/{{name}}/{{found.version}}/#files" rel="noopener">Files on PyPI</a>{% endif %}</p></li>
 {% endfor %}
 </ul>
 <h2>Changes</h2>

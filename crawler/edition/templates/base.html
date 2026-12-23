@@ -5,24 +5,27 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>{% block title %}{% endblock %}</title>
 <meta name="description" content="{% block description %}Ryvex checks whether popular Python packages have a ready-made wheel for new Python versions on Windows.{% endblock %}">
-<meta name="theme-color" content="#0c1517"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffc629"><meta name="referrer" content="no-referrer">
 <link rel="canonical" href="{{address}}">
 <meta property="og:title" content="{{self.title()}}"><meta property="og:description" content="{{self.description()}}">
-<meta property="og:image" content="{{site}}assets/patrol.jpg"><meta property="og:url" content="{{address}}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="{{root}}assets/mark.svg"><link rel="stylesheet" href="{{root}}assets/site.css?v={{version}}">
+<meta property="og:image" content="{{site}}assets/card.png"><meta property="og:url" content="{{address}}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}assets/icon.svg"><link rel="preload" href="{{root}}assets/fonts/Gabarito.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{{root}}assets/site.css?v={{version}}">
 {% block head %}{% endblock %}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><a class="word" href="{{root}}"><img src="{{root}}assets/mark.svg" alt="" width="34" height="31">RYVEX</a>
+<div class="top">
+<header class="wide"><a class="word" href="{{root}}"><img src="{{root}}assets/mark.svg" alt="" width="36" height="32">Ryvex</a>
 <nav aria-label="Main">
-{% for path, name in (("", "Packages"), ("patrol/", "Patrol"), ("changes/", "Changes"), ("about/", "About")) %}
+{% for path, name in (("", "Packages"), ("patrol/", "Patrol"), ("changes/", "Changes"), ("about/", "How it works")) %}
 <a href="{{root}}{{path}}"{{' aria-current="page"'|safe if address == site + path}}>{{name}}</a>
 {% endfor %}
 </nav></header>
+{% block opening %}{% endblock %}
+</div>
 <main id="main">{% block main %}{% endblock %}</main>
-<footer><p>Last checked <time datetime="{{last|iso}}" data-ago="{{last}}">{{last|words}}</time>. Package facts come from <a href="https://pypi.org/">PyPI</a>. Ryvex is independent of PyPI and Python.</p>
-<p><a href="{{root}}about/#privacy">Privacy</a> <a href="{{repo}}/issues/new/choose">Report a wrong result</a></p></footer>
+<footer class="wide"><p>Last checked <time datetime="{{last|iso}}" data-ago="{{last}}">{{last|words}}</time>. Package facts come from <a href="https://pypi.org/">PyPI</a>. Ryvex is independent of PyPI and Python.</p>
+<p><a href="{{root}}about/#privacy">Privacy</a> <a href="{{repo}}">Source</a> <a href="{{repo}}/issues/new/choose">Report a wrong result</a></p></footer>
 <script src="{{root}}assets/common.js?v={{version}}"></script>
 {% block scripts %}{% endblock %}
 </body></html>

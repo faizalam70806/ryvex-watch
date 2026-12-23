@@ -1,5 +1,5 @@
 'use strict';
-// Watches live in this browser and in the address fragment. Nothing is sent anywhere.
+// Saved lists live in this browser and in the address fragment. Nothing is sent anywhere.
 const $=id=>document.getElementById(id), KEY='ryvex-watches', MOST=20;
 const {repo,topics}=JSON.parse($('topics').textContent);
 const tables=new Map(), rules={};
@@ -10,7 +10,10 @@ function make(tag,text,props={}){
  if(text)el.textContent=text;
  return Object.assign(el,props)
 }
-const target=()=>$('target').value;
+const pickers=$('pickers'), web=$('web');
+const target=()=>pickers.elements.python.value+'-'+pickers.elements.computer.value;
+const runtime=where=>data.targets[where].replace(' · ',' on ').replace('.0 ',' ');
+function aim(where){[pickers.elements.python.value,pickers.elements.computer.value]=where.split('-')}
 const delay=status=>status==='match'?1800:86400;
 async function get(path){
  const r=await fetch(path,{cache:'no-cache'});
@@ -65,7 +68,8 @@ function open(watch){
  watching=new Set(Object.keys(watch.rules));
  for(const p of Object.keys(rules))delete rules[p];
  Object.assign(rules,watch.rules);
- $('target').value=watch.target;$('name').value=watch.name;
+ aim(watch.target);$('name').value=watch.name;
+ $('find').value='';find();
  for(const li of $('rows').children){
   li.querySelector('[type=checkbox]').checked=watching.has(li.dataset.project);
   if(!li.querySelector('.panel').hidden)toggle(li,false)
@@ -73,12 +77,45 @@ function open(watch){
  return draw()
 }
 
+// The dial is a wheel with one segment per package. Filled segments have a wheel.
+const SVG='http://www.w3.org/2000/svg';
+function dial(answers){
+ const svg=document.createElementNS(SVG,'svg'), n=answers.length, gap=n>1?Math.min(26,150/n):0;
+ svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('aria-hidden','true');
+ answers.forEach((yes,i)=>{
+  const c=document.createElementNS(SVG,'circle');
+  const set={cx:60,cy:60,r:50,pathLength:360,'stroke-dasharray':(360/n-gap)+' '+(360-360/n+gap),'stroke-dashoffset':-(360/n*i+gap/2),class:yes?'yes':'no'};
+  for(const [k,v] of Object.entries(set))c.setAttribute(k,v);
+  svg.append(c)
+ });
+ return svg
+}
+function weave(where,results){
+ for(const ring of web.querySelectorAll('.ring'))ring.classList.toggle('on',ring.dataset.target===where);
+ web.classList.toggle('chosen',watching.size>0);
+ for(const thread of web.querySelectorAll('.thread')){
+  const name=thread.dataset.project, project=data.projects[name];
+  thread.classList.toggle('mine',watching.has(name));
+  for(const knot of thread.querySelectorAll('.knot')){
+   const on=knot.dataset.target===where, old=Date.now()/1000-project.checked>=data.stale;
+   knot.setAttribute('class','knot '+(on?results.get(name).shown:old?'stale':project.targets[knot.dataset.target]?.shown||'waiting')+(on?' on':''))
+  }
+ }
+}
+let facing=0;
+function face(name){
+ const turn=Number(web.querySelector('[data-project="'+name+'"]').dataset.turn);
+ // Take the short way round.
+ facing+=((turn-facing)%360+540)%360-180;
+ $('spider').style.transform='rotate('+facing+'deg)'
+}
+
 const list=names=>names.length<2?names.join(''):names.length>4?names.slice(0,3).join(', ')+' and '+(names.length-3)+' more':names.slice(0,-1).join(', ')+' and '+names.at(-1);
 function verdict(results){
  const names=[...results.keys()], ready=names.filter(n=>results.get(n).shown==='match');
  const unsure=names.filter(n=>['error','stale','waiting','pending','unknown'].includes(results.get(n).shown));
  const blocked=names.filter(n=>!ready.includes(n)&&!unsure.includes(n));
- if(ready.length===names.length)return [names.length===1?names[0]+' has a wheel':'All '+names.length+' have wheels','Nothing in this list blocks the move to '+data.targets[target()].replace(' · ',' on ')+'.'];
+ if(ready.length===names.length)return [names.length===1?names[0]+' has a wheel':'All '+names.length+' have wheels','Nothing in this list blocks the move to '+runtime(target())+'.'];
  const why=[];
  if(blocked.length)why.push(list(blocked)+(blocked.length===1?' has':' have')+' no matching wheel.');
  if(unsure.length)why.push('No settled result yet for '+list(unsure)+'.');
@@ -98,7 +135,7 @@ async function draw(){
  let found;
  try{
   found=await Promise.all(names.map(n=>result(n,where,watching.has(n)?rules[n]:'')));
- }catch(e){if(mine===turn)$('why').textContent=e.message;return}
+ }catch(e){if(mine===turn){$('verdict').textContent='No answer yet';$('why').textContent=e.message}return}
  if(mine!==turn)return;
  names.forEach((n,i)=>results.set(n,found[i]));
  for(const li of $('rows').children){
@@ -108,20 +145,24 @@ async function draw(){
   li.found=r;
   if(!li.querySelector('.panel').hidden)describe(li)
  }
- const chosen=watching.size?[...watching]:names;
+ const chosen=watching.size?names.filter(n=>watching.has(n)):names;
+ weave(where,results);
+ $('dial').replaceChildren(dial(chosen.map(n=>results.get(n).shown==='match')));
+ $('clear').hidden=!watching.size;
  const [head,why]=verdict(new Map(chosen.map(n=>[n,results.get(n)])));
  $('verdict').textContent=$('brief-text').textContent=head;
  $('brief').hidden=!watching.size||answerSeen;
- $('why').textContent=why+(watching.size?'':' Tick the packages you use to see your own answer.');
+ $('why').textContent=why+(watching.size?'':' Pick the packages you use to see your own answer.');
  $('tools').hidden=!watching.size;
  if(topics[where])$('mail').href=repo+'/issues/'+topics[where];
- const feeds=watching.size&&watching.size<=8?chosen.map(n=>[n,where+'/'+n]):[['All packages for this target',where]];
+ const feeds=watching.size&&watching.size<=8?chosen.map(n=>[n,where+'/'+n]):[['All packages',where]];
  $('feeds').replaceChildren(...feeds.map(([label,path])=>{const li=make('li');li.append(make('a',label,{href:'feeds/'+path+'.xml'}));return li}));
  history.replaceState(null,'',watching.size?pack(current()):location.pathname);
 }
 
 function describe(li){
  const name=li.dataset.project, r=li.found, about=li.querySelector('.about');
+ if(!r)return;
  const lines=[];
  if(r.reason)lines.push(make('p',r.reason));
  if(r.file){const p=make('p');p.append(make('code',r.file));lines.push(p)}
@@ -132,7 +173,7 @@ function describe(li){
 }
 function toggle(li,show){
  const panel=li.querySelector('.panel'), name=li.dataset.project;
- panel.hidden=!show;li.querySelector('.more').setAttribute('aria-expanded',show);
+ panel.hidden=!show;li.classList.toggle('open',show);li.querySelector('.more').setAttribute('aria-expanded',show);
  if(!show)return;
  const about=make('div','',{className:'about'}), label=make('label','Only these versions'), note=make('p','',{className:'wrong'});
  const input=make('input','',{value:rules[name]||'',placeholder:'>=2,<3',maxLength:64,spellcheck:false,autocomplete:'off'});
@@ -143,50 +184,73 @@ function toggle(li,show){
   if(rules[name]&&!watching.has(name)){watching.add(name);li.querySelector('[type=checkbox]').checked=true}
   draw()
  };
- panel.replaceChildren(about,label,note,make('a','All targets and history',{href:'packages/'+name+'/'}));
+ panel.replaceChildren(about,label,note,make('a','All results and history',{href:'packages/'+name+'/'}));
  describe(li)
 }
 
+// A list keeps its identity while other tabs add, change or remove lists.
+const same=(a,b)=>a.name===b.name&&a.target===b.target&&pack(a)===pack(b);
+const settled=s=>s&&!['error','stale','waiting','pending','unknown'].includes(s);
+let pass=0;
 async function drawSaved(){
- const watches=saved(), rows=[];
- for(const [i,w] of watches.entries()){
-  const names=Object.keys(w.rules), li=make('li'), text=make('div');
+ const mine=++pass, rows=[], seen=[];
+ for(const w of saved()){
+  const names=Object.keys(w.rules), title=w.name||list(names), li=make('li'), text=make('div'), wheel=make('div','',{className:'dial'}), buttons=make('div');
   let states;
   try{states=await Promise.all(names.map(n=>result(n,w.target,w.rules[n])))}catch{states=names.map(()=>({shown:'waiting'}))}
-  const ready=states.filter(s=>s.shown==='match').length, now=Object.fromEntries(names.map((n,k)=>[n,states[k].shown]));
-  text.append(make('h3',w.name||list(names)),make('p',ready+' of '+names.length+' with wheels, '+data.targets[w.target].replace(' · ',' on ')));
+  const yes=states.map(s=>s.shown==='match'), now=Object.fromEntries(names.map((n,k)=>[n,states[k].shown]));
+  wheel.append(dial(yes));
+  text.append(make('h3',title),make('p',yes.filter(Boolean).length+' of '+names.length+' with wheels for '+runtime(w.target)));
   // Compare settled results only. A late or failed check is not news.
-  const settled=s=>s&&!['error','stale','waiting','pending','unknown'].includes(s);
   const last=w.last&&typeof w.last==='object'?w.last:{};
   const gained=names.filter(n=>settled(last[n])&&last[n]!=='match'&&now[n]==='match');
   const lost=names.filter(n=>last[n]==='match'&&settled(now[n])&&now[n]!=='match');
   if(gained.length)text.append(make('p','Since your last visit: '+list(gained)+' gained a wheel.',{className:'news'}));
   if(lost.length)text.append(make('p','Since your last visit: '+list(lost)+' lost a matching wheel.',{className:'wrong'}));
-  w.last={...last,...Object.fromEntries(Object.entries(now).filter(([,s])=>settled(s)))};
+  seen.push({...w,last:{...last,...Object.fromEntries(Object.entries(now).filter(([,s])=>settled(s)))}});
   const show=make('button','Open',{type:'button',onclick:()=>{open(w);$('board').scrollIntoView()}});
-  const drop=make('button','Remove',{type:'button',onclick:()=>{const l=saved();l.splice(i,1);store(l);drawSaved()}});
-  for(const b of [show,drop])b.setAttribute('aria-label',b.textContent+' '+(w.name||list(names)));
-  li.append(text,show,drop);rows.push(li)
+  const drop=make('button','Remove',{type:'button',onclick:()=>{store(saved().filter(x=>!same(x,w)));drawSaved()}});
+  for(const b of [show,drop])b.setAttribute('aria-label',b.textContent+' '+title);
+  buttons.append(show,drop);li.append(wheel,text,buttons);rows.push(li)
  }
- if(watches.length)store(watches);
+ if(mine!==pass)return;
+ // Read again before writing. Another tab may have changed the lists while results loaded.
+ if(seen.length)store(saved().map(x=>seen.find(w=>same(w,x))||x));
  $('saved').hidden=!rows.length;$('saved-list').replaceChildren(...rows)
 }
+window.addEventListener('storage',e=>{if(e.key===KEY)drawSaved()});
 
 let notice;
 function say(text){$('done').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('done').textContent='',6000)}
 $('save').onclick=async()=>{
- const all=saved(), w=current(), same=all.findIndex(x=>x.name===w.name&&x.target===w.target&&(w.name||pack(x)===pack(w)));
- if(same<0&&all.length>=MOST)return say('This browser already has '+MOST+' watches. Remove one first.');
- if(same<0)all.unshift(w);else all[same]=w;
+ const all=saved(), w=current(), at=all.findIndex(x=>x.name===w.name&&x.target===w.target&&(w.name||pack(x)===pack(w)));
+ if(at<0&&all.length>=MOST)return say('This browser already has '+MOST+' lists. Remove one first.');
+ if(at<0)all.unshift(w);else all[at]=w;
  if(!store(all))return say('This browser blocks storage. Copy the link instead.');
- await drawSaved();say(same<0?'Saved in this browser.':'Updated your saved watch.')
+ await drawSaved();say(at<0?'Saved in this browser.':'Updated your saved list.')
 };
 $('share').onclick=async()=>{
  const link=location.origin+location.pathname+pack(current());
  try{await navigator.clipboard.writeText(link);say('Link copied.')}catch{say('Copy the address from your browser’s address bar.')}
 };
 $('name').onchange=()=>draw();
-$('target').onchange=()=>draw();
+pickers.onchange=()=>draw();
+pickers.onsubmit=e=>e.preventDefault();
+function find(){
+ const text=$('find').value.trim().toLowerCase();let shown=0;
+ for(const li of $('rows').children){li.hidden=!li.dataset.project.includes(text.replace(/[\s_.]+/g,'-'));shown+=!li.hidden}
+ $('missing').hidden=shown>0
+}
+$('find').oninput=find;
+function pick(name,on){
+ on?watching.add(name):watching.delete(name);
+ $('rows').querySelector('[data-project="'+name+'"] [type=checkbox]').checked=on;
+ face(name);draw()
+}
+web.onclick=e=>{
+ const name=data&&e.target.closest('.thread')?.dataset.project;
+ if(name)pick(name,!watching.has(name))
+};
 $('starters').onclick=e=>{
  const b=e.target.closest('button');
  if(b)open({name:'',target:target(),rules:Object.fromEntries(b.dataset.pick.split(',').filter(Boolean).map(p=>[p,'']))})
@@ -194,16 +258,16 @@ $('starters').onclick=e=>{
 window.addEventListener('hashchange',()=>{const w=unpack(location.hash);if(w)open(w)});
 
 (async()=>{
- try{data=await get('summary.json')}catch{return}
+ try{data=await get('summary.json')}catch{$('missing').hidden=false;$('missing').textContent='The live results did not load, so this list may be out of date. Reload the page to choose packages.';return}
  for(const li of $('rows').children){
   const name=li.dataset.project, box=li.querySelector('[type=checkbox]');
   const more=make('button','Details',{type:'button',className:'more'});
   more.setAttribute('aria-expanded','false');more.setAttribute('aria-label','Details for '+name);
   more.onclick=()=>toggle(li,li.querySelector('.panel').hidden);
   li.querySelector('.more').replaceWith(more);
-  box.hidden=false;box.onchange=()=>{box.checked?watching.add(name):watching.delete(name);draw()};
+  box.hidden=false;box.onchange=()=>pick(name,box.checked);
  }
- $('starters').hidden=$('answer').hidden=false;
+ $('starters').hidden=$('answer').hidden=pickers.hidden=false;web.classList.add('live');
  const linked=unpack(location.hash);
  await (linked?open(linked):draw());
  drawSaved()

@@ -1,0 +1,22 @@
+<svg class="web" id="web" viewBox="-500 -500 1000 1000" role="img" aria-label="Results for {{projects|length}} packages drawn as a spider’s web. The package list below has the same information.">
+{% for t, path in web.rings.items() %}
+<path class="ring{{' on' if t == front}}" data-target="{{t}}" d="{{path}}"/>
+{% endfor %}
+{% for thread in web.threads %}
+<g class="thread" data-project="{{thread.name}}" data-turn="{{thread.turn}}">
+<line x2="{{thread.end[0]}}" y2="{{thread.end[1]}}"/>
+{% for t, spot in thread.knots.items() %}
+{% set found = projects[thread.name].targets.get(t) %}
+<circle class="knot {{found.shown if found else 'waiting'}}{{' on' if t == front}}" data-target="{{t}}" cx="{{spot[0]}}" cy="{{spot[1]}}" r="8"/>
+{% endfor %}
+<text transform="{{thread.label}}"{{' text-anchor="end"'|safe if thread.left}} dy=".34em">{{thread.name}}</text>
+</g>
+{% endfor %}
+<g class="spider" id="spider"><g transform="rotate(180) scale(.62)">
+{% for side in ("", "scale(-1 1)") %}
+<g{{' transform="%s"'|format(side)|safe if side}}><path class="legs" d="M-12-32-54-92-104-102-138-65-104-92-61-79-18-17ZM-15-12-89-52-157-28-174 28-147-21-89-40-15 1ZM-15 0-90 0-142 55-118 104-130 51-83 11-15 12ZM-17 16-54 43-68 102-41 130-58 95-44 47-9 25Z"/>
+<path class="body" d="M-10-7-24-29-19-48 0-63V-9ZM-8-10-20 3-17 21-6 29 0 29V-10Z"/>
+<path class="facet" d="M0-63-14-26 0-9V-22L-7-29ZM0-10-17 21-20 3Z"/><circle class="eye" cx="-6" cy="18" r="3.4"/></g>
+{% endfor %}
+</g></g>
+</svg>

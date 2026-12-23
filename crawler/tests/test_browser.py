@@ -157,7 +157,7 @@ def blocker_workflow(page, private_url):
     page.locator("#phase").get_by_text("Complete", exact=True).wait_for(timeout=14000)
     assert "CACHE" in page.locator("#log").inner_text()
     assert "GAP" in page.locator("#log").inner_text()
-    assert page.locator("#gaps").text_content() == "01"
+    assert page.locator("#gaps").text_content() == "1"
     fits(page)
     page.get_by_role("button", name="Scan numpy", exact=True).click()
     page.locator("#watchOne").click()
@@ -368,8 +368,8 @@ def outage(browser, owner, google, scheduler):
     page.locator("#play").click()
     page.get_by_role("button", name="Details", exact=True).wait_for(timeout=22000)
     assert page.locator("#phase").inner_text() == "1 failed"
-    assert page.locator("#matched").inner_text() == "01"
-    assert page.locator("#gaps").inner_text() == "00"
+    assert page.locator("#matched").inner_text() == "1"
+    assert page.locator("#gaps").inner_text() == "0"
     page.locator("#play").click()
     assert page.locator("#rescan").is_disabled()
     assert "Retry after" in page.locator("#file").inner_text()
@@ -386,8 +386,8 @@ def outage(browser, owner, google, scheduler):
     page.get_by_role("button", name="Retry 1", exact=True).click()
     page.locator("#phase").get_by_text("Complete", exact=True).wait_for(timeout=14000)
     assert scans == [("numpy", ["1"]), ("pandas", ["1"]), ("pandas", ["1"])]
-    assert page.locator("#matched").inner_text() == "01"
-    assert page.locator("#gaps").inner_text() == "01"
+    assert page.locator("#matched").inner_text() == "1"
+    assert page.locator("#gaps").inner_text() == "1"
     assert "Retrying 1 failed check" in page.locator("#log").inner_text()
     assert "HTTP 429" in page.locator("#log").inner_text()
     assert page.locator('#log [data-kind="fetch"]').count() == 1

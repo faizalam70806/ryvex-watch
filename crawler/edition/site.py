@@ -20,8 +20,6 @@ SITE = "https://faizalam70806.github.io/ryvex/"
 REPO = "https://github.com/faizalam70806/ryvex"
 FONTS = (
     "Gabarito.woff2",
-    "SpaceGrotesk-Medium.ttf",
-    "SpaceGrotesk-Bold.ttf",
     "JetBrainsMono-Regular.ttf",
 )
 # Most Windows computers are x64, so the front page opens there.
@@ -157,8 +155,15 @@ def fingerprint(*texts):
     return hashlib.sha256("\0".join(texts).encode()).hexdigest()[:10]
 
 
+PATROL_NAV = (
+    '<nav class="watch-nav" aria-label="Main"><a href="../">Packages</a>'
+    '<a href="./" aria-current="page">Patrol</a><a href="../changes/">Changes</a>'
+    '<a href="../about/">How it works</a></nav>'
+)
+
+
 def patrol(summary, last):
-    """The original Three.js patrol, carrying the latest settled results."""
+    """The Three.js patrol, carrying the latest settled results."""
     records = {}
     for name in NETWORK:
         records[name] = {}
@@ -197,10 +202,12 @@ def patrol(summary, last):
             '<script src="three.min.js"></script><script src="patrol.js?v=VERSION"></script>',
         ),
         ("<!--license-->", "<!-- Third-party notices: ../assets/NOTICE.txt -->"),
+        ('href="icon.svg"', 'href="../assets/icon.svg"'),
         ("<title>Kestrel · Ryvex Crawler Lab</title>", "<title>Kestrel patrol, Ryvex</title>"),
         ('<div class="brand">', '<a class="brand" href="../" aria-label="Ryvex home">'),
-        ("</svg>RYVEX</div>", "</svg>RYVEX</a>"),
-        ("Crawler Lab</span><!--watch-nav-->", "Kestrel patrol</span>"),
+        ("</svg>Ryvex</div>", "</svg>Ryvex</a>"),
+        ("<!--watch-nav-->", PATROL_NAV),
+        ('<html lang="en">', f'<html lang="en" data-target="{FRONT}">'),
         ("<i></i>Snapshot demo", "<i></i>Recorded results"),
         (
             "A simulated patrol through a real PyPI snapshot from <b>19 Dec 2026 UTC</b>.",
@@ -209,8 +216,8 @@ def patrol(summary, last):
         ("No live requests or installations.", "The movement is an animation. Nothing is installed."),
         ("no match in the snapshot", "no settled match in the recorded checks"),
     )
-    style = source("src/style.css", *((f"url({font})", f"url(fonts/{font})") for font in FONTS[1:]))
-    return page, script, style + "\n.brand{color:inherit;text-decoration:none}\n"
+    style = source("src/style.css", *((f"url({font})", f"url(fonts/{font})") for font in FONTS))
+    return page, script, style
 
 
 def build(data, output, now=None):

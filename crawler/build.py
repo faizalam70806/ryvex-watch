@@ -30,10 +30,10 @@ def render():
         ]
     assert len(records) == 24 and all(len(v) == 4 for v in records.values())
     css = read("src/style.css")
-    for font in (root / "vendor").glob("*.ttf"):
-        css = css.replace(
-            font.name, "data:font/ttf;base64," + base64.b64encode(font.read_bytes()).decode()
-        )
+    for name, kind in (("Gabarito.woff2", "woff2"), ("JetBrainsMono-Regular.ttf", "ttf")):
+        font = base64.b64encode((root / "vendor" / name).read_bytes()).decode()
+        css = css.replace(f"url({name})", f"url(data:font/{kind};base64,{font})")
+    icon = base64.b64encode((root / "app/web/static/icon.svg").read_bytes()).decode()
     js = (
         read("vendor/three.r128.min.js")
         + ';\n(()=>{\n"use strict";\nconst catalogue='
@@ -46,6 +46,7 @@ def render():
     out = (
         read("src/layout.html")
         .replace("/*css*/", css)
+        .replace('href="icon.svg"', f'href="data:image/svg+xml;base64,{icon}"')
         .replace("/*js*/", js)
         .replace("<!--license-->", "<!--\n" + read("vendor/NOTICE.txt") + "\n-->")
     )

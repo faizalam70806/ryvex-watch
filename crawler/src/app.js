@@ -5,7 +5,7 @@ function icon(k){return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hi
 document.querySelectorAll('[data-i]').forEach(b=>{b.innerHTML=icon(b.dataset.i);if(b.ariaLabel)b.title=b.ariaLabel});
 const targets={'cp315-win_arm64':'Python 3.15.0 · Windows ARM64','cp315-win_amd64':'Python 3.15.0 · Windows x64','cp314-win_arm64':'Python 3.14.0 · Windows ARM64','cp314-win_amd64':'Python 3.14.0 · Windows x64'};
 for(const [k,v] of Object.entries(targets))$('target').add(new Option(v,k));
-const mint='#76ffd0',amber='#ffb75c',ice='#93b4c2';
+const ink='#111a44',blue='#1f4fd8',sun='#ffc629',red='#b3261e';
 let muted=true,audio=null;
 function sound(f,len=.09){
  if(muted||!audio)return;
@@ -22,21 +22,32 @@ function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let paused=reduced,speed=1,time=0,target,active,mode,tick,duration,heading,startYaw,turn,velocity=0,origin,dest,focus=null,cycle=0;
 const pos=vec(),forward=()=>vec(Math.sin(heading),0,Math.cos(heading));
-const layoutNodes=[['numpy',2.5,1.25],['pyarrow',5.7,-2.5],['duckdb',1.4,-4.05],['pandas',-3.2,-2.5],['scipy',-6.9,-3.7],['numba',-8,.35],['orjson',-4.2,2.6],['lxml',-.7,4.65],['grpcio',4.9,5],['pillow',8.3,2],['fastapi',9.2,-4.6],['pygame',-2.85,.32]];
+// Packages stand where a thread crosses a ring. Threads are counted clockwise from the top.
+const SPOKES=24,RINGS=[2.9,5.2,7.6,10.1,12.8,15.7,18.8,22.1,25.6,29.3];
+const webAt=(r,spoke)=>vec(r*Math.sin(spoke*TAU/SPOKES),0,-r*Math.cos(spoke*TAU/SPOKES));
+const layoutNodes=[['numpy',0,8],['pyarrow',1,5],['duckdb',1,1],['pandas',1,21],['scipy',2,20],['numba',2,18],['orjson',1,16],['lxml',1,13],['grpcio',2,9],['pillow',2,7],['fastapi',3,4],['pygame',0,18]];
 const missionProjects=missionKey?document.documentElement.dataset.projects.split(','):[];
+const opening=document.documentElement.dataset.target;
+if(opening)$('target').value=opening;
 if(missionKey){
- $('target').value=document.documentElement.dataset.target;
  $('target').disabled=true;
  $('target').previousElementSibling.hidden=true;
 }
-const specs=!missionKey?layoutNodes:missionProjects.map((name,i)=>{
- if(missionProjects.length<=12)return [name,...layoutNodes[i].slice(1)];
- const row=Math.floor(i/6),col=row%2?5-i%6:i%6;
- return [name,(col-2.5)*3.85+Math.sin(i)*.45,(row-1.5)*3.5+Math.cos(i*7)*.61]
-});
-const points=specs.map(([name,x,z],id)=>{
+function spread(names){
+ // Start from an even grid and move each package to the nearest free crossing.
+ const free=RINGS.slice(0,4).flatMap(r=>Array.from({length:SPOKES},(_,i)=>webAt(r,i))).filter(p=>Math.abs(p.z)<6.3),taken=[];
+ return names.map((name,i)=>{
+  const row=Math.floor(i/6),col=row%2?5-i%6:i%6,want=vec((col-2.5)*3.85,0,(row-1.5)*3.5);
+  const near=free.filter(p=>!taken.includes(p)).sort((a,b)=>a.distanceTo(want)-b.distanceTo(want));
+  const gap=p=>Math.min(99,...taken.map(q=>q.distanceTo(p)));
+  const at=near.find(p=>gap(p)>2.5)||near.find(p=>gap(p)>1.9)||want;
+  taken.push(at);return [name,at]
+ })
+}
+const specs=missionProjects.length>12?spread(missionProjects):(missionKey?missionProjects:layoutNodes.map(n=>n[0])).map((name,i)=>[name,webAt(RINGS[layoutNodes[i][1]],layoutNodes[i][2])]);
+const points=specs.map(([name,at],id)=>{
  const btn=document.createElement('button'),label=document.createElement('span');btn.ariaLabel='Scan '+name;label.textContent=name;btn.append(label);$('nodes').append(btn);
- const p={name,id,at:vec(x,0,z),btn,label,done:false,ok:false,hover:false};
+ const p={name,id,at,btn,label,done:false,ok:false,hover:false};
  btn.onmouseenter=()=>p.hover=true;btn.onmouseleave=()=>p.hover=false;btn.onclick=()=>selectNode(p);return p
 });
 const lookup=p=>liveMode?[p.evidence?.version||'',p.evidence?.file||'NO_MATCH']:catalogue[p.name][target];
@@ -56,7 +67,7 @@ function log(tag,text,committedAt=null){
 }
 function update(){
  const n=count(),m=points.filter(p=>p.done&&p.ok).length;
- $('scanned').textContent=pad(n);$('total').textContent=' / '+points.length;$('matched').textContent=pad(m);$('gaps').textContent=pad(n-m);
+ $('scanned').textContent=n;$('total').textContent=' of '+points.length;$('matched').textContent=m;$('gaps').textContent=n-m;
  $('phase').textContent=paused?'Paused':({move:'Crawling',scan:'Scanning',result:'Checked',end:'Complete'})[mode];
  if(mode==='result'&&active.error&&!paused)$('phase').textContent='Failed';
  if(mode==='end'&&failed())$('phase').textContent=failed()+' failed';
@@ -71,10 +82,10 @@ function update(){
   const [v,file]=lookup(focus);
   $('pkg').textContent=focus.name+' '+v;
   $('detail').textContent=focus===active&&mode==='scan'?'Checking wheel tags…':focus.done?(focus.ok?'Matching wheel':'No matching wheel'):'Awaiting scan';
-  $('detail').style.color=focus.done&&!focus.ok?amber:mint;
+  $('detail').className=focus.done?(focus.ok?'match':'gap'):'waiting';
   $('file').textContent=focus.done?(focus.ok?file:'No matching file for '+targets[target]):targets[target];
   if(focus.error){
-   $('detail').textContent='Check failed';$('detail').style.color='#ff8585';$('file').textContent=focus.error
+   $('detail').textContent='Check failed';$('detail').className='failed';$('file').textContent=focus.error
   }else if(focus.evidence){
    $('file').textContent+=' · '+focus.evidence.checked.replace('T',' ')+' · PyPI #'+focus.evidence.serial
   }
@@ -172,11 +183,11 @@ $('play').onclick=toggle;
 $('clear').onclick=()=>logs.replaceChildren();
 $('copy').onclick=async()=>{
  const msg=[...logs.children].filter(l=>!missionKey||$('activityView').value==='all'||l.dataset.origin===$('activityView').value).map(l=>[...l.children].map(c=>c.textContent).join('  ')).join('\n');
- if(!msg)return toast('The terminal is empty');
+ if(!msg)return toast('No activity yet');
  try{await navigator.clipboard.writeText(msg);toast('Activity copied')}catch{
- const a=document.createElement('textarea');a.value=msg;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Activity copied':'Select the terminal text to copy')
+ const a=document.createElement('textarea');a.value=msg;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Activity copied':'Select the text to copy it')
  }};
-$('collapse').onclick=()=>{const c=document.body.classList.toggle('closed');$('collapse').setAttribute('aria-expanded',!c);$('collapse').title=$('collapse').ariaLabel=(c?'Expand':'Collapse')+' terminal';logs.scrollTop=logs.scrollHeight};
+$('collapse').onclick=()=>{const c=document.body.classList.toggle('closed');$('collapse').setAttribute('aria-expanded',!c);$('collapse').title=$('collapse').ariaLabel=(c?'Expand':'Collapse')+' activity';logs.scrollTop=logs.scrollHeight};
 $('demo').onclick=$('help').onclick=()=>$('about').showModal();$('got').onclick=()=>$('about').close();
 window.addEventListener('keydown',e=>{
  if($('about').open)return;

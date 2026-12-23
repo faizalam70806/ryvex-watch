@@ -1,4 +1,5 @@
-// Low-poly shell, tapered limbs and a separate wire layer, batched in two draws.
+// Kestrel as a block with jointed legs, the same figure the website draws at the centre of its web.
+// Flat tones and one draw call. No textures, no lights.
 const world=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,180);
 const stage=$('scene'),field=$('grid').getContext('2d'),front=$('fx').getContext('2d');
 let renderer=null,soft=null;
@@ -8,31 +9,53 @@ try{
  if(context)renderer=new THREE.WebGLRenderer({...opts,canvas:$('gl'),context});
 }catch(e){console.warn('Using projected geometry',e)}
 if(!renderer)soft=$('gl').getContext('2d')||front;
-const faces=[],edges=[],lights=[],shadows=[];
-function batch(isLine){
- const g=new THREE.BufferGeometry(),max=24000,buf=new Float32Array(max*3),rgb=new Float32Array(max*3);
+const faces=[],shadows=[];
+const upload=(()=>{
+ const g=new THREE.BufferGeometry(),max=16000,buf=new Float32Array(max*3),rgb=new Float32Array(max*3);
  for(const [name,v] of [['position',buf],['color',rgb]])g.setAttribute(name,new THREE.BufferAttribute(v,3).setUsage(THREE.DynamicDrawUsage));
- const obj=isLine?new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true})):new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
- obj.frustumCulled=false;world.add(obj);
- return data=>{
-  let i=0;for(const el of data){const c=el[0];for(let j=1;j<el.length;j++){const p=el[j];buf[i]=p.x;rgb[i++]=(c>>16)/255;buf[i]=p.y;rgb[i++]=((c>>8)&255)/255;buf[i]=p.z;rgb[i++]=(c&255)/255}}
+ const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+ mesh.frustumCulled=false;world.add(mesh);
+ return ()=>{
+  let i=0;for(const [c,...corners] of faces)for(const p of corners){buf[i]=p.x;rgb[i++]=(c>>16)/255;buf[i]=p.y;rgb[i++]=((c>>8)&255)/255;buf[i]=p.z;rgb[i++]=(c&255)/255}
   g.setDrawRange(0,i/3);g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;
  }
-}
-const uploadFaces=batch(false),uploadEdges=batch(true);
-const tri=(a,b,c,col)=>faces.push([col,a,b,c]), wire=(a,b,col=0x98b5b3)=>edges.push([col,a,b]);
-const blend=(a,b,t)=>a.clone().lerp(b,t),sideVec=vec(1,0,0),up=vec(0,1,0);
-function strut(a,b,r,r2,trim=0x91afaf,dark=false){
+})();
+// Three flat tones each: facing the light, turned away, underneath.
+const BLUE=[0x2b5eea,0x1f4fd8,0x163a9f],INK=[0x1b2658,0x111a44,0x0a102e],SUN=[0xffd24f,0xffc629,0xdc9c00];
+const sunward=vec(-.36,.86,.36).normalize(),sideVec=vec(1,0,0),up=vec(0,1,0);
+const tone=(set,n)=>{const d=n.dot(sunward);return set[d>.5?0:d>-.05?1:2]};
+const tri=(a,b,c,col)=>faces.push([col,a,b,c]);
+function strut(a,b,r,r2,set){
  const axis=b.clone().sub(a).normalize(),u=vec().crossVectors(axis,Math.abs(axis.y)>.95?sideVec:up).normalize(),v=vec().crossVectors(u,axis);
- const quad=(p,w)=>[p.clone().addScaledVector(v,w),p.clone().addScaledVector(u,w*.78),p.clone().addScaledVector(v,-w),p.clone().addScaledVector(u,-w*.78)];
- const m=quad(a,r),n=quad(b,r2),colors=dark?[0x1c3737,0x142023,0x101920,0x223338]:[0x54676d,0x1a272c,0x09161a,0x243739];
- for(let i=0;i<4;i++){let j=(i+1)%4;tri(m[i],m[j],n[i],colors[i]);tri(n[i],n[j],m[j],colors[i]);wire(m[i],n[i],i===2?0x38464d:trim);wire(m[i],m[j],trim)}
+ const around=i=>u.clone().multiplyScalar(Math.cos(i*TAU/8)).addScaledVector(v,Math.sin(i*TAU/8));
+ const rim=(p,w)=>Array.from({length:8},(_,i)=>p.clone().addScaledVector(around(i),w));
+ const m=rim(a,r),n=rim(b,r2);
+ for(let i=0;i<8;i++){const j=(i+1)%8,col=tone(set,around(i+.5));tri(m[i],m[j],n[i],col);tri(n[i],n[j],m[j],col)}
 }
-function joint(c,r,color){
- const a=c.clone().add(vec(0,r,0)),b=c.clone().add(vec(0,-r,0));
- const ring=[vec(r,0,0),vec(0,0,r),vec(-r,0,0),vec(0,0,-r)].map(p=>p.add(c));
- for(let i=0;i<4;i++){let j=(i+1)%4;tri(a,ring[i],ring[j],i%2?color:0x28615b);tri(b,ring[i],ring[j],0x17282b);wire(a,ring[i],color)}
+// A unit ball with shared corners. The light never moves, so its tones are fixed.
+const ball=(()=>{
+ const at=new THREE.IcosahedronGeometry(1,soft?1:2).attributes.position,corners=[],ids=new Map(),sides=[];
+ for(let i=0;i<at.count;i+=3)sides.push([0,1,2].map(k=>{
+  const p=vec(at.getX(i+k),at.getY(i+k),at.getZ(i+k)),key=[p.x,p.y,p.z].map(n=>Math.round(n*1e3)).join();
+  if(!ids.has(key)){ids.set(key,corners.length);corners.push(p)}
+  return ids.get(key)
+ }));
+ const facing=sides.map(s=>s.reduce((n,k)=>n.add(corners[k]),vec()).normalize());
+ return {corners,sides,facing}
+})();
+function joint(c,r,set,squash=1){
+ const moved=ball.corners.map(p=>vec(c.x+p.x*r,c.y+p.y*r*squash,c.z+p.z*r));
+ ball.sides.forEach(([a,b,d],i)=>tri(moved[a],moved[b],moved[d],tone(set,ball.facing[i])))
 }
+// The body's outline: a rounded rectangle, pulled in by `inset`.
+function slab(inset){
+ const w=.41-inset,l=.74-inset,r=Math.max(.02,.15-inset),out=[];
+ for(const [x,z,from] of [[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let i=0;i<4;i++){
+  const a=(from+i/3)*Math.PI/2;out.push([x*(w-r)+r*Math.cos(a),z*(l-r)+r*Math.sin(a)])
+ }
+ return out
+}
+const outline=slab(0),lip=slab(.035),rim=slab(.115),plate=slab(.13);
 const legs=[];
 for(const sign of [-1,1])for(let i=0;i<4;i++){
  const [x,z]=[[1.26,2.02],[2.27,.76],[2.2,-.76],[1.27,-2.03]][i];
@@ -61,60 +84,43 @@ function gait(dt){
  }
 }
 function drawSpider(){
- faces.length=edges.length=lights.length=shadows.length=0;
- const checkPulse=mode==='scan'?Math.sin(Math.PI*tick/duration):0;
- const base=.6+.032*Math.sin(cycle*TAU*2)*velocity*.45-.14*checkPulse;
- const body=(x,y,z)=>local(x*1.04,base+y-z*.04,z*1.04);
+ faces.length=shadows.length=0;
+ const pulse=mode==='scan'?Math.sin(Math.PI*tick/duration):0;
+ const base=.62+.032*Math.sin(cycle*TAU*2)*velocity*.45-.12*pulse;
+ const body=(x,y,z)=>local(x,base+y-z*.04,z);
  for(const l of legs){
-  const {i,sign:s,foot:f}=l,a=body(.285*s,-.04,.43-.287*i);
-  const b=body([.54,.69,.69,.53][i]*s,.08,[.72,.29,-.29,-.73][i]);
-  const rad=f.clone().sub(b),d=rad.length();rad.normalize();
-  const normal=up.clone().addScaledVector(rad,-rad.y).normalize();
-  // Two-link inverse kinematics in the plane through the hip, foot and up vector.
-  const thigh=(i===0||i===3)?1.12:1.02,tibia=thigh+.37;
-  const adj=clamp((d*d+thigh*thigh-tibia*tibia)/(2*d),0,thigh);
-  const k=b.clone().addScaledVector(rad,adj).addScaledVector(normal,Math.sqrt(Math.max(0,thigh*thigh-adj*adj)));
-  const ankle=blend(k,f,.57).addScaledVector(rad,.09);
-  strut(a,b,.102,.076,0x8caaa9,true);strut(b,k,.078,.055,0xc5d3d2);
-  strut(blend(b,k,.14),blend(b,k,.21),.087,.085,0x73ffda);
-  strut(k,ankle,.062,.041,0xb4c9c8,true);strut(ankle,f,.042,.006,0x94afae);
-  joint(k,.093,0xbdd3d0);joint(b,.075,0x65e8bf);joint(ankle,.049,0x99b0ae);
-  lights.push([k.clone().add(vec(0,.08,0)),.12,mint,.42],[f,.07,mint,.73]);
-  shadows.push([a,b,k,ankle,f])
+  const {i,sign:s}=l,hip=body(.36*s,.03,[.56,.21,-.19,-.55][i]),foot=l.foot.clone();foot.y+=.12;
+  const rad=foot.clone().sub(hip),d=rad.length();rad.normalize();
+  // Knees rise and lean towards the head, so the joints read from above as they do on the website.
+  const lean=forward();lean.addScaledVector(rad,-lean.dot(rad)).normalize();
+  const bend=up.clone().addScaledVector(rad,-rad.y).normalize().multiplyScalar(.76).addScaledVector(lean,.65).normalize();
+  const thigh=1.24,shin=1.5,along=clamp((d*d+thigh*thigh-shin*shin)/(2*d),0,thigh);
+  const knee=hip.clone().addScaledVector(rad,along).addScaledVector(bend,Math.sqrt(Math.max(0,thigh*thigh-along*along)));
+  strut(hip,knee,.095,.09,BLUE);strut(knee,foot,.09,.075,BLUE);
+  joint(knee,.165,INK);joint(foot,.15,INK);
+  shadows.push([hip,knee,foot])
  }
- // Carapace: faceted sections, edge inlays and layered emerald chevrons.
- const rings=[[-1.07,.018,.13,.1],[-.67,.37,.33,-.02],[-.25,.465,.42,-.15],[.16,.37,.33,-.17],[.39,.30,.26,-.14],[.64,.29,.22,-.13],[.83,.17,.09,-.07]].map(([z,w,t,b])=>[body(0,t,z),body(w*.72,t*.67,z),body(w,t*.13,z),body(w*.62,b,z),body(0,b-.06,z),body(-w*.62,b,z),body(-w,t*.13,z),body(-w*.72,t*.67,z)]);
- for(let i=1;i<rings.length;i++){
-  const m=rings[i-1],n=rings[i];
-  for(let j=0;j<8;j++){
-   const u=(j+1)%8;
-   tri(m[j],m[u],n[j],[0x244945,0x112326,0x0a1419,0x10181c,0x0a1419,0x101d21,0x23393c,0x0a2624][j]);
-   tri(n[j],n[u],m[u],j===7?0x19403b:0x0c191d);
-   wire(m[j],n[j],j===0?0x83ffdc:0x96b7af);wire(n[j],n[u],i===4?0x65f9ca:0x5c7879)
-  }
- }
- for(const s of [-1,1]){
-   const a=body(.337*s,.27,-.47),b=body(0,.393,.098),c=body(0,.42,-.075);
-   tri(a,b,c,0x73ffce);wire(a,b,0xa6ffef);
-   const d=body(.32*s,.26,-.1),e=body(0,.304,.37);
-   tri(d,e,body(0,.345,.24),0x2acc98);wire(d,e,0x9cffdd);
-   const eye=body(.143*s,.172,.75);
-   joint(eye,.066,0xffc85c);lights.push([eye,.25,amber,1]);
-   strut(body(.16*s,0,.71),body(.19*s,-.08,.88),.045,.028);strut(body(.19*s,-.08,.88),body(.083*s,-.13,1.02),.028,.003);
- }
- lights.push([body(0,.43,-.15),.59,mint,.36]);
- if(renderer){
-   uploadFaces(faces);uploadEdges(edges);renderer.render(world,cam)
- }else{
-   // The same Three.js vertices and camera on devices without GPU access.
-   if(soft!==front)soft.clearRect(0,0,W,H);
-   const project=new Map(),z=p=>{if(!project.has(p))project.set(p,screen(p));return project.get(p)};
-   const order=e=>e.slice(1).reduce((s,p)=>s+z(p).z,0)/(e.length-1)-(e.length===3?.00045:0);
-   const all=faces.concat(edges).map(e=>[order(e),e]).sort((a,b)=>b[0]-a[0]);
-   for(const [,item] of all){
-    const [col,a,b,c]=item;soft.beginPath();soft.moveTo(z(a).x,z(a).y);soft.lineTo(z(b).x,z(b).y);
-    const color='#'+col.toString(16).padStart(6,'0');
-    if(c){soft.lineTo(z(c).x,z(c).y);soft.fillStyle=color;soft.fill()}else{soft.strokeStyle=color;soft.lineWidth=.8;soft.stroke()}
-   }
+ // Blue sides and rim around a sunken ink plate, then the eye.
+ const layer=(shape,y)=>shape.map(([x,z])=>body(x,y,z)),middle=body(0,0,0);
+ const band=(a,b,set)=>{for(let i=0;i<a.length;i++){
+  const j=(i+1)%a.length,n=vec().crossVectors(a[j].clone().sub(a[i]),b[i].clone().sub(a[i])).normalize();
+  if(n.dot(a[i].clone().sub(middle))<0)n.negate();
+  const col=tone(set,n);tri(a[i],a[j],b[i],col);tri(b[i],b[j],a[j],col)
+ }};
+ const low=layer(lip,-.17),side=layer(outline,-.1),top=layer(outline,.19),edge=layer(lip,.25),inner=layer(rim,.25),floor=layer(plate,.2);
+ band(low,side,BLUE);band(side,top,BLUE);band(top,edge,BLUE);
+ for(let i=0;i<edge.length;i++){const j=(i+1)%edge.length;tri(edge[i],edge[j],inner[i],BLUE[0]);tri(inner[i],inner[j],edge[j],BLUE[0])}
+ band(inner,floor,INK);
+ const centre=body(0,.2,0);for(let i=0;i<floor.length;i++)tri(centre,floor[i],floor[(i+1)%floor.length],INK[1]);
+ joint(body(0,.24,.37),.155+.035*pulse,SUN,.75);
+ shadows.body=top;
+ if(renderer){upload();renderer.render(world,cam);return}
+ // The same Three.js corners and camera on devices without GPU access.
+ if(soft!==front)soft.clearRect(0,0,W,H);
+ const seen=new Map(),z=p=>{if(!seen.has(p))seen.set(p,screen(p));return seen.get(p)};
+ const depth=([,...p])=>p.reduce((s,q)=>s+z(q).z,0)/3;
+ for(const [,[col,a,b,c]] of faces.map(f=>[depth(f),f]).sort((a,b)=>b[0]-a[0])){
+  soft.beginPath();soft.moveTo(z(a).x,z(a).y);soft.lineTo(z(b).x,z(b).y);soft.lineTo(z(c).x,z(c).y);soft.closePath();
+  soft.fillStyle=soft.strokeStyle='#'+col.toString(16).padStart(6,'0');soft.lineWidth=.8;soft.fill();soft.stroke()
  }
 }

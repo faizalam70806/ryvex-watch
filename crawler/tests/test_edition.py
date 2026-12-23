@@ -271,6 +271,22 @@ def test_patrol_carries_recorded_results(built):
     assert "19 Dec 2026" not in text and "15 Jan 2027" in text
 
 
+def test_patrol_shares_the_site_menu_and_colours(built):
+    patrol = (built / "patrol/index.html").read_text(encoding="utf-8")
+    home = (built / "index.html").read_text(encoding="utf-8")
+    links = [
+        re.findall(r"<a href=[^>]*>([^<]+)</a>", re.search(r"<nav.*?</nav>", t, re.DOTALL).group())
+        for t in (patrol, home)
+    ]
+    assert links[0] == links[1] and '<a href="./" aria-current="page">Patrol</a>' in patrol
+    assert f'data-target="{site.FRONT}"' in patrol
+    styles = [
+        (built / "assets" / name).read_text(encoding="utf-8") for name in ("patrol.css", "site.css")
+    ]
+    for name in ("sun", "ink", "blue", "red"):
+        assert len({re.search(rf"--{name}:(#[0-9a-f]+)", css).group(1) for css in styles}) == 1
+
+
 def test_unsettled_results_stay_out_of_the_public_answer(lab, tmp_path):
     lab.step(lab.reply(1, OLD, SOURCE))
     lab.step(lab.reply(2, OLD, SOURCE, NEW), HOUR)

@@ -2,7 +2,8 @@
 
 ## New look and unattended repairs · 23 December 2026
 
-- Redesigned the public site around Kestrel's web, which draws every package and target as one picture. Added a package search, a two-step Python and processor choice, and a dial that fills as packages become ready. The workspace shares the new style. Kestrel is now drawn with jointed legs, a block body and one eye, and its feet stand on the threads. The Three.js patrol is unchanged.
+- Redesigned the public site around Kestrel's web, which draws every package and target as one picture. Added a package search, a two-step Python and processor choice, and a dial that fills as packages become ready. The workspace shares the new style. Kestrel is now drawn with jointed legs, a block body and one eye, and its feet stand on the threads.
+- Redrew the 3D patrol to match. Kestrel is the same blue figure in Three.js, walking a yellow web whose crossings hold the packages. A solid blue mark means a wheel, a hollow one means none and a dotted one is not checked yet. The page shares the site's menu, type and buttons, and opens on Windows x64. Movement, controls, reduced motion and the drawing for browsers without WebGL work as before.
 - The public site now opens on Windows x64, the most common target. Shared links and saved lists keep their own target.
 - Fixed: one refused request stopped a package for good. It now rests for a day and tries again.
 - Fixed: a new package whose first check failed stopped the whole site from building.

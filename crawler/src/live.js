@@ -75,11 +75,11 @@ function showLiveHelp(){
  $('log').ariaLabel='Live worker session events in UTC';
  const lines=$('about').querySelectorAll('p');
  lines[0].textContent='This browser sends a check to your local Ryvex worker when Kestrel reaches a node. It reads public PyPI metadata for the highest stable version. It never downloads or runs a package.';
- lines[2].textContent='Mint means a matching wheel. Amber means no match. Red means the check failed and is excluded from both totals. Click a node for the last observation and source. After a patrol, Retry checks only failed nodes that are ready. Details shows a waiting or stopped node. Use the circular arrow for a fresh patrol.';
- lines[3].textContent='UTC terminal times follow the real clock. Speed controls animation only. CACHE reuses results for up to ten minutes. Pausing stops new checks, but a request in progress may finish. Closing the tab stops the patrol.';
+ lines[2].textContent='A solid blue mark means a matching wheel. A hollow mark means no match. A red mark means the check failed and is excluded from both totals. Click a node for the last observation and source. After a patrol, Retry checks only failed nodes that are ready. Details shows a waiting or stopped node. Use the circular arrow for a fresh patrol.';
+ lines[3].textContent='UTC times follow the real clock. Speed controls animation only. CACHE reuses results for up to ten minutes. Pausing stops new checks, but a request in progress may finish. Closing the tab stops the patrol.';
  if(watchMode){
   lines[0].textContent='Each node requests public file metadata through the Ryvex worker. '+(missionKey?'This patrol uses the saved version rules.':'Each check selects the latest stable release.')+' No packages are downloaded or run.';
-  lines[3].textContent='The terminal uses UTC. CACHE reuses checks for ten minutes. Pausing or closing this tab stops the visible patrol. Saved missions continue while the worker runs. Check the mission page for confirmed results.';
+  lines[3].textContent='Times are in UTC. CACHE reuses checks for ten minutes. Pausing or closing this tab stops the visible patrol. Saved missions continue while the worker runs. Check the mission page for confirmed results.';
  }
  const a=document.createElement('a');a.href='/demo';a.textContent='Open offline snapshot demo ↗';a.style.marginLeft='12px';$('about').append(a)
 }
@@ -104,7 +104,7 @@ function connectMission(){
  picker.hidden=false;
  picker.parentElement.querySelector('h2').hidden=true;
  const about=$('about').querySelectorAll('p');
- about[3].textContent+=' Worker rows use the saved mission’s UTC event times. The stream starts when you open this tab. Filter the terminal to see only worker events or only this patrol. Clearing activity affects this display only. Polling checks for worker events every 30 seconds when streaming is unavailable.';
+ about[3].textContent+=' Worker rows use the saved mission’s UTC event times. The stream starts when you open this tab. Filter the activity to see only worker events or only this patrol. Clearing activity affects this display only. Polling checks for worker events every 30 seconds when streaming is unavailable.';
  picker.onchange=()=>{
   logs.dataset.view=picker.value;
   logs.scrollTop=logs.scrollHeight;

@@ -38,7 +38,7 @@ function frame(ms){
  if(running){
   while(dt>0&&mode!=='end'){let part=Math.min(dt,1/90);advance(part);gait(part);dt-=part}
  }
- camera();wirefield();nodes();drawSpider();overlay();
+ camera();wirefield();nodes();drawSpider();
  requestAnimationFrame(frame)
 }
 start(!reduced);

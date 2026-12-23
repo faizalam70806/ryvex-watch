@@ -16,7 +16,9 @@ Each thread is a package and each ring is a Python version and processor. A soli
 | --- | --- |
 | ![A list of packages beside a panel that reads 3 of 5 have wheels](previews/site-board.png) | ![A mission page that reads 3 of 5 matched, with the packages that block the upgrade](previews/workspace-mission.png) |
 
-The workspace picture uses synthetic data.
+[![Kestrel, a blue spider with one yellow eye, on a web of five packages beside a card about pandas](previews/patrol.png)](https://faizalam70806.github.io/ryvex/patrol/)
+
+Kestrel walks the same web in 3D. The workspace and patrol pictures use synthetic data.
 
 ## What is in this repository
 

@@ -22,8 +22,6 @@ FILES = [
     "vendor/Gabarito.woff2",
     "vendor/JetBrainsMono-Regular.ttf",
     "vendor/NOTICE.txt",
-    "vendor/SpaceGrotesk-Bold.ttf",
-    "vendor/SpaceGrotesk-Medium.ttf",
     "vendor/three.r128.min.js",
     "edition/__init__.py",
     "edition/alerts.json",

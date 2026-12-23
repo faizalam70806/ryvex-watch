@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e11"><title>Kestrel · Ryvex Crawler Lab</title><style>/*css*/</style></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffc629"><link rel="icon" href="icon.svg"><title>Kestrel · Ryvex Crawler Lab</title><style>/*css*/</style></head>
 <body>
 <header>
- <div class="brand"><svg width="34" height="32" viewBox="0 0 40 36" fill="currentColor" aria-hidden="true"><path d="M2 3h30l6 6-6 12H22l12 12H22L5 15h21l3-6H7zM2 20l8 8-3 5H0z"/></svg>RYVEX</div><span class="sub">Crawler Lab</span><!--watch-nav-->
+ <div class="brand"><svg width="34" height="32" viewBox="0 0 40 36" fill="currentColor" aria-hidden="true"><path d="M2 3h30l6 6-6 12H22l12 12H22L5 15h21l3-6H7zM2 20l8 8-3 5H0z"/></svg>Ryvex</div><!--watch-nav-->
  <div class="space"></div>
  <button class="demo" id="demo"><i></i>Snapshot demo</button>
  <button id="sound" class="icon" aria-label="Enable sound" data-i="mute"></button>
@@ -19,11 +19,11 @@
    <label class="target"><span id="targetName"></span><span data-i="down"></span><select id="target" aria-label="Scan target"></select></label>
  </section>
  <section class="stats" aria-label="Scan summary">
-   <div><span>Scanned</span><strong id="scanned"></strong><small id="total"></small></div>
-   <div><span>Matched</span><strong id="matched"></strong></div>
-   <div><span>Gaps</span><strong id="gaps"></strong></div>
+   <div><strong id="scanned"></strong><small id="total"></small> <span>checked</span></div>
+   <div class="key solid"><strong id="matched"></strong> <span>with a wheel</span></div>
+   <div class="key"><strong id="gaps"></strong> <span>without</span></div>
  </section>
- <div class="hint"><span data-i="mouse"></span> Drag to orbit <em>·</em> Click a node to scan</div>
+ <div class="hint"><span data-i="mouse"></span> Drag to look around. Click a package to check it.</div>
  <div class="tools">
    <button class="primary" id="play"><span data-i="pause"></span>Pause</button>
    <label class="speed"><span id="speedText">1×</span><span data-i="down"></span>
@@ -45,20 +45,20 @@
  </aside>
 </main>
 <section class="terminal">
- <div class="bar"><span class="terminalicon" data-i="term"></span><h2>Activity terminal</h2><select hidden id="activityView" aria-label="Activity terminal"><option value="all">All activity</option><option value="patrol">Patrol only</option><option value="worker">Worker only</option></select><span id="live"></span><div class="space"></div>
+ <div class="bar"><h2>Activity</h2><select hidden id="activityView" aria-label="Activity shown"><option value="all">All activity</option><option value="patrol">Patrol only</option><option value="worker">Worker only</option></select><span id="live"></span><div class="space"></div>
  <button id="copy" data-i="copy" class="icon" aria-label="Copy activity"></button>
  <button id="clear" data-i="clear" class="icon" aria-label="Clear activity"></button>
- <button id="collapse" data-i="down" class="icon" aria-label="Collapse terminal" aria-expanded="true"></button></div>
+ <button id="collapse" data-i="down" class="icon" aria-label="Collapse activity" aria-expanded="true"></button></div>
  <div id="log" role="log" tabindex="0" aria-label="Session events, elapsed simulation time"></div>
 </section>
 <dialog id="about"><form method="dialog"><button data-i="x" aria-label="Close instructions" class="icon"></button></form>
-<h2>Kestrel <span> / Ryvex</span></h2>
+<h2>What Kestrel is doing</h2>
 <p>A simulated patrol through a real PyPI snapshot from <b>19 Dec 2026 UTC</b>. Kestrel checks recorded wheel availability for your selected Python version and Windows architecture. No live requests or installations.</p>
 <p><b>Click or tap a project</b> to redirect the crawler. Drag to orbit, scroll or pinch to zoom. Use the four corners icon to see the whole network.</p>
-<p><b>Mint</b> means a wheel matched. <b class="amber">Amber</b> means no match in the snapshot. The counts cover distinct projects in this patrol. Once every node is checked, the patrol stops.</p>
-<p>The terminal reports events as they happen in simulation time. Its clock follows playback speed. Network lines show available routes, not package dependencies.</p>
+<p>A <b class="key solid">solid blue mark</b> means a wheel matched. A <b class="key">hollow mark</b> means no match in the snapshot. A <b class="key dotted">dotted mark</b> has not been checked in this patrol yet. The patrol stops once every package is checked.</p>
+<p>The activity list reports events in simulation time. Its clock follows playback speed. The web is only where Kestrel walks. Its threads do not show package dependencies.</p>
 <p><kbd>Space</kbd> Pause or resume &nbsp; <kbd>R</kbd> Restart &nbsp; <kbd>Esc</kbd> Close</p>
-<button id="got" class="primary">Back to network</button>
+<button id="got" class="primary">Back to the web</button>
 </dialog>
 <div id="toast" role="status"></div>
 <!--license-->

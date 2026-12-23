@@ -22,6 +22,7 @@ FRESH = 600
 STALE = 43200
 KEEP = 500
 STOP = (401, 403, 404, 410, 451)
+REFUSED = 86400
 WAIT = (403, 429, 503)
 
 
@@ -102,14 +103,18 @@ def record(name, entry, reply, now):
             )
     if reply.code == 200:
         entry["serial"] = reply.facts["serial"]
-    entry.update(etag=reply.etag, checked=now, error=None, policy=POLICY)
+    entry.update(etag=reply.etag, checked=now, error=None, stopped=False, policy=POLICY)
     return changes
 
 
-def failed(entry, error):
-    """A failure never confirms or withdraws a result. It only interrupts a pending one."""
+def failed(entry, error, now):
+    """A failure never confirms or withdraws a result. It only interrupts a pending one.
+
+    Nobody watches this edition daily, so a refusal rests for a day instead of forever.
+    """
     entry["error"] = str(error)[:160]
     entry["stopped"] = error.code in STOP
+    entry["retry"] = now + REFUSED if entry["stopped"] else 0
     for slot in entry["targets"].values():
         slot["pending"] = None
 
@@ -137,7 +142,7 @@ def run(folder, client, clock=time.time, pause=time.sleep):
                 "targets": {},
             },
         )
-        if entry["stopped"]:
+        if entry["stopped"] and now < entry.get("retry", 0):
             continue
         if entry["checked"] and now - entry["checked"] < FRESH and not entry["error"]:
             continue
@@ -150,7 +155,7 @@ def run(folder, client, clock=time.time, pause=time.sleep):
             if reply.code == 200 and entry["serial"] and reply.facts["serial"] < entry["serial"]:
                 raise SourceError("Registry snapshot older than prior observation")
         except SourceError as error:
-            failed(entry, error)
+            failed(entry, error, now)
             if error.code in WAIT or error.retry:
                 state["not_before"] = int(clock()) + max(error.retry, 60)
             continue

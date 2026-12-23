@@ -72,7 +72,8 @@ def summarize(state, now):
     projects = {}
     for name in PROJECTS:
         entry = state["projects"].get(name)
-        if not entry:
+        # A package joins the site after its first successful check.
+        if not entry or not entry["checked"]:
             continue
         targets = {}
         for target in TARGETS:

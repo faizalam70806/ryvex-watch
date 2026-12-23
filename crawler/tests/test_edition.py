@@ -121,6 +121,9 @@ def test_refusals_stop_and_rate_limits_pause_everything(lab):
     lab.step(SourceError("PyPI HTTP 404", 404), 2 * HOUR)
     lab.step(None, HOUR)
     assert "numpy" not in [name for name, _ in lab.asked] and lab.shown() == "error"
+    # Nobody has to restart it. One more request a day later is enough to recover.
+    entry = lab.step(lab.reply(1, OLD), 24 * HOUR)
+    assert lab.shown() == "match" and not entry["stopped"]
 
 
 def test_changed_rules_request_the_full_index(lab, monkeypatch):
@@ -275,6 +278,12 @@ def test_a_failed_run_does_not_look_like_a_fresh_check(lab, tmp_path, monkeypatc
     home = (tmp_path / "site/index.html").read_text(encoding="utf-8")
     assert f'data-ago="{checked}"' in home and str(lab.now) not in home
     assert summary["projects"]["numpy"]["targets"][DEFAULT]["shown"] == "error"
+
+
+def test_a_new_package_that_fails_first_does_not_stop_the_site(lab, tmp_path):
+    lab.step(SourceError("Registry connection failed"))
+    summary = site.build(lab.folder, tmp_path / "site", lab.now)
+    assert "numpy" not in summary["projects"] and len(summary["projects"]) == len(PROJECTS) - 1
 
 
 def test_site_refuses_to_publish_without_evidence(tmp_path, lab):

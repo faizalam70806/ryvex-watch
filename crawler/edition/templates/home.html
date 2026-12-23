@@ -47,4 +47,4 @@
 <a class="brief" id="brief" href="#answer" hidden><b id="brief-text"></b><span>See answer</span></a>
 {% endblock %}
 {% block scripts %}<script id="topics" type="application/json">{{ {"repo": repo, "topics": topics}|tojson }}</script>
-<script src="assets/versions.js"></script><script src="assets/home.js"></script>{% endblock %}
+<script src="assets/versions.js?v={{version}}"></script><script src="assets/home.js?v={{version}}"></script>{% endblock %}

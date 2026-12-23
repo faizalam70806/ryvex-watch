@@ -1,6 +1,7 @@
 """Build the public website from recorded checks. Reads files only, never the network."""
 
 import argparse
+import hashlib
 import json
 import shutil
 import time
@@ -101,6 +102,11 @@ def summarize(state, now):
     }
 
 
+def fingerprint(*texts):
+    """Give each version of a file its own address, so a cache cannot mix old and new."""
+    return hashlib.sha256("\0".join(texts).encode()).hexdigest()[:10]
+
+
 def patrol(summary, last):
     """The original Three.js patrol, carrying the latest settled results."""
     records = {}
@@ -135,10 +141,10 @@ def patrol(summary, last):
         script += source(f"src/{part}.js")
     page = source(
         "src/layout.html",
-        ("<style>/*css*/</style>", '<link rel="stylesheet" href="../assets/patrol.css">'),
+        ("<style>/*css*/</style>", '<link rel="stylesheet" href="../assets/patrol.css?v=VERSION">'),
         (
             "<script>/*js*/</script>",
-            '<script src="three.min.js"></script><script src="patrol.js"></script>',
+            '<script src="three.min.js"></script><script src="patrol.js?v=VERSION"></script>',
         ),
         ("<!--license-->", "<!-- Third-party notices: ../assets/NOTICE.txt -->"),
         ("<title>Kestrel · Ryvex Crawler Lab</title>", "<title>Kestrel patrol, Ryvex</title>"),
@@ -168,6 +174,7 @@ def build(data, output, now=None):
     changes = read(data / "changes.json", [])
     topics = read(HERE / "alerts.json", {})
     summary = summarize(state, now)
+    code = [p.read_text(encoding="utf-8") for p in sorted((HERE / "web").glob("*.[cj]s*"))]
     output.mkdir(parents=True)
     env = Environment(
         loader=FileSystemLoader(HERE / "templates"),
@@ -187,6 +194,7 @@ def build(data, output, now=None):
         topics=topics,
         state=state,
         last=last,
+        version=fingerprint(*code),
         summary=summary,
         projects=summary["projects"],
     )
@@ -244,6 +252,7 @@ def build(data, output, now=None):
         shutil.copyfile(file, assets / file.name)
     view, script, style = patrol(summary, last)
     (output / "patrol").mkdir()
+    view = view.replace("VERSION", fingerprint(script, style))
     (output / "patrol/index.html").write_text(view, encoding="utf-8")
     (output / "patrol/patrol.js").write_text(script + "\n})();\n", encoding="utf-8")
     (assets / "patrol.css").write_text(style, encoding="utf-8")

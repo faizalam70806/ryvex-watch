@@ -219,6 +219,14 @@ def test_site_links_resolve_and_load_nothing_from_elsewhere(built):
     assert home.count("data-project=") == len(PROJECTS)
 
 
+def test_scripts_and_styles_carry_their_version(built):
+    pages = [p.read_text(encoding="utf-8") for p in built.rglob("*.html")]
+    for text in pages:
+        for link in re.findall(r'(?:src|href)="([^"]+\.(?:js|css)[^"]*)"', text):
+            assert re.search(r"\?v=[0-9a-f]{10}$", link) or link == "three.min.js"
+    assert "VERSION" not in (built / "patrol/index.html").read_text(encoding="utf-8")
+
+
 def test_feeds_and_history_describe_the_change(built):
     space = {"a": "http://www.w3.org/2005/Atom"}
     for feed in built.rglob("feeds/**/*.xml"):

@@ -8,5 +8,5 @@
 {% include "history.html" %}
 <h2>Follow every package</h2>
 <p>These carry wheels gained and lost. Routine version updates are left out.</p>
-<ul class="follow">{% for t, label in targets.items() %}<li><b>{{label}}</b>{% if topics.get(t) %} <a href="{{repo}}/issues/{{topics[t]}}">Email through GitHub</a>{% endif %} <a href="{{root}}feeds/{{t}}.xml">Feed</a></li>{% endfor %}</ul>
+<ul class="follow">{% for t, label in targets.items() %}<li><b>{{t|runtime}}</b>{% if topics.get(t) %} <a href="{{repo}}/issues/{{topics[t]}}">Email through GitHub</a>{% endif %} <a href="{{root}}feeds/{{t}}.xml">Feed</a></li>{% endfor %}</ul>
 {% endblock %}

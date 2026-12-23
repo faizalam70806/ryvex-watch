@@ -208,6 +208,8 @@ def test_site_links_resolve_and_load_nothing_from_elsewhere(built):
     for page in pages:
         text = page.read_text(encoding="utf-8")
         assert not re.search(r"<script(?![^>]*(src=|application/json))", text)
+        # The content policy would silently drop these.
+        assert "patrol" in page.parts or not re.search(r"<style|\sstyle=|\son[a-z]+=", text)
         for link in re.findall(r'(?:href|src)="([^"]+)"', text):
             if link.startswith(site.SITE):
                 target = built / link.removeprefix(site.SITE)
@@ -219,7 +221,26 @@ def test_site_links_resolve_and_load_nothing_from_elsewhere(built):
             target = Path(str(target).split("#")[0].split("?")[0])
             assert (target / "index.html" if target.is_dir() else target).exists(), (page, link)
     home = (built / "index.html").read_text(encoding="utf-8")
-    assert home.count("data-project=") == len(PROJECTS)
+    assert home.count("<li data-project=") == len(PROJECTS)
+
+
+def test_the_web_draws_every_recorded_result(built):
+    home = ElementTree.fromstring(
+        re.search(
+            r"<svg.*?</svg>", (built / "index.html").read_text(encoding="utf-8"), re.DOTALL
+        ).group()
+    )
+    summary = read(built / "summary.json", None)
+    threads = [g for g in home.iter() if g.get("data-project")]
+    assert [g.get("data-project") for g in threads] == list(PROJECTS)
+    spots = set()
+    for g in threads:
+        for knot in (c for c in g.iter() if c.get("data-target")):
+            found = summary["projects"][g.get("data-project")]["targets"][knot.get("data-target")]
+            assert found["shown"] in knot.get("class").split()
+            assert ("on" in knot.get("class").split()) == (knot.get("data-target") == site.FRONT)
+            spots.add((knot.get("cx"), knot.get("cy")))
+    assert len(spots) == len(PROJECTS) * 4
 
 
 def test_scripts_and_styles_carry_their_version(built):

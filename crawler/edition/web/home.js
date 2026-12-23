@@ -80,7 +80,7 @@ function open(watch){
 // The dial is a wheel with one segment per package. Filled segments have a wheel.
 const SVG='http://www.w3.org/2000/svg';
 function dial(answers){
- const svg=document.createElementNS(SVG,'svg'), n=answers.length, gap=n>1?Math.min(26,150/n):0;
+ const svg=document.createElementNS(SVG,'svg'), n=answers.length, gap=n>1?Math.min(12,110/n):0;
  svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('aria-hidden','true');
  answers.forEach((yes,i)=>{
   const c=document.createElementNS(SVG,'circle');
@@ -116,10 +116,11 @@ function verdict(results){
  const unsure=names.filter(n=>['error','stale','waiting','pending','unknown'].includes(results.get(n).shown));
  const blocked=names.filter(n=>!ready.includes(n)&&!unsure.includes(n));
  if(ready.length===names.length)return [names.length===1?names[0]+' has a wheel':'All '+names.length+' have wheels','Nothing in this list blocks the move to '+runtime(target())+'.'];
+ if(names.length===1&&blocked.length)return [names[0]+' has no wheel yet','Wait before moving to '+runtime(target())+'. pip may try to build it from source, which often fails on Windows.'];
  const why=[];
  if(blocked.length)why.push(list(blocked)+(blocked.length===1?' has':' have')+' no matching wheel.');
  if(unsure.length)why.push('No settled result yet for '+list(unsure)+'.');
- return [ready.length+' of '+names.length+(names.length===1||ready.length===1?' has a wheel':' have wheels'),why.join(' ')]
+ return [ready.length+' of '+names.length+(ready.length===1?' has a wheel':' have wheels'),why.join(' ')]
 }
 // On narrow screens the answer sits below the list, so a bar repeats it until it is in view.
 let answerSeen=false;

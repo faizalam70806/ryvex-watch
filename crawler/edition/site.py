@@ -18,7 +18,12 @@ ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "edition"
 SITE = "https://faizalam70806.github.io/ryvex/"
 REPO = "https://github.com/faizalam70806/ryvex"
-FONTS = ("Gabarito.woff2", "SpaceGrotesk-Medium.ttf", "SpaceGrotesk-Bold.ttf", "JetBrainsMono-Regular.ttf")
+FONTS = (
+    "Gabarito.woff2",
+    "SpaceGrotesk-Medium.ttf",
+    "SpaceGrotesk-Bold.ttf",
+    "JetBrainsMono-Regular.ttf",
+)
 # Most Windows computers are x64, so the front page opens there.
 FRONT = "cp315-win_amd64"
 LABELS = {
@@ -111,7 +116,11 @@ def web(projects):
 
     Newer Python sits further out, x64 outside ARM64. Returns geometry only.
     """
-    rings = dict(zip(sorted(TARGETS, key=lambda t: (t[:5], t[-5:] == "amd64")), (124, 186, 248, 310), strict=True))
+    rings = dict(
+        zip(
+            sorted(TARGETS, key=lambda t: (t[:5], t[-5:] == "amd64")), (124, 186, 248, 310), strict=True
+        )
+    )
     step = math.tau / len(projects)
 
     def at(radius, turn):

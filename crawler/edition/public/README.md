@@ -36,4 +36,4 @@ python -m edition.site data _site
 python -m http.server --directory _site
 ```
 
-The code is public to read. No open-source license has been chosen yet. Three.js and the fonts keep their own licenses, listed in [`vendor/NOTICE.txt`](https://github.com/faizalam70806/ryvex/blob/main/vendor/NOTICE.txt). Ryvex is independent of PyPI, Python and Microsoft.
+The code is under the [MIT License](https://github.com/faizalam70806/ryvex/blob/main/LICENSE). Three.js and the fonts keep their own licenses, listed in [`vendor/NOTICE.txt`](https://github.com/faizalam70806/ryvex/blob/main/vendor/NOTICE.txt). Ryvex is independent of PyPI, Python and Microsoft.

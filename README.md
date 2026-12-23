@@ -89,4 +89,4 @@ The public site is live. The multi-user workspace is a local beta: it has been r
 
 The two ZIP files at the top level are inputs for the [delivery benchmarks](benchmarks/v0.13/README.md).
 
-No open-source license has been chosen yet, so the code is public to read. Three.js and the fonts keep their own [licenses](crawler/vendor/NOTICE.txt). Ryvex is independent of PyPI, Python and Microsoft.
+The code is under the [MIT License](LICENSE). It does not cover Three.js, the fonts and Google's sign-in button picture, which keep their own [terms](crawler/vendor/NOTICE.txt). Ryvex is independent of PyPI, Python and Microsoft.

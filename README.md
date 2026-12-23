@@ -4,11 +4,17 @@
 
 **A new Python version is out. Will your packages install on Windows yet?** Ryvex answers that before you upgrade. Its crawler, Kestrel, watches PyPI for ready-made files (wheels) that match your Python version and processor, and tells you when one appears or is withdrawn.
 
-### [Open the live site](https://faizalam70806.github.io/ryvex/)
+**[Open the live site](https://faizalam70806.github.io/ryvex/)**, free and without an account.
 
-Free, no account.
+<p align="center"><a href="https://faizalam70806.github.io/ryvex/"><img src="previews/site-home.png" width="700" alt="The Ryvex front page. Five chosen packages are highlighted on a spider's web that shows every result"></a></p>
 
-[![The Ryvex front page. Five chosen packages are highlighted on a spider's web that shows every result](previews/site-home.png)](https://faizalam70806.github.io/ryvex/)
+**Result on 23 December 2026:** 23 of 24 packages had a wheel for Python 3.15 on Windows x64, and 18 of 24 on ARM64 ([current records](https://github.com/faizalam70806/ryvex/tree/main/data)). A wheel is evidence, not a guarantee.
+
+The site needs no setup. To run the self-hosted workspace on your computer, with Python 3.12:
+
+```sh
+sh crawler/start.sh
+```
 
 Each thread is a package and each ring is a Python version and processor. A solid knot means a wheel exists. A hollow one means pip would have to build the package from source, which often fails on Windows.
 

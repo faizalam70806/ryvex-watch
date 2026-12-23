@@ -11,8 +11,19 @@ from test_pilot import GAP, OK, UNCHANGED
 from test_trust import join
 
 from app import pilot
-from app.db.models import Change, Correction, Feedback, Follow, Identity, Mission, Notice, Publication
+from app.db.models import (
+    Change,
+    Correction,
+    Feedback,
+    Follow,
+    Identity,
+    Mission,
+    Notice,
+    Publication,
+    Registry,
+)
 from app.domain import accounts, community, corrections, outcomes, trust
+from app.domain.catalog import DEFAULT
 from app.jobs.worker import claim, finish
 from app.web.mailbox import inbox
 
@@ -107,6 +118,47 @@ def test_preview_apply_and_repeat(store, report):
         assert s.get(Notice, original["id"]).decision is None
 
 
+def test_reach_counts_private_exposure_without_naming_it(store, mission, report):
+    """The withdrawal fixes one listing. The same result also sits in private watches."""
+    response, listing, people = report
+    late = people[-1]
+    mission(owner=late, name="Late baseline", now=23600)
+    mission(owner=late, name="Other rule", rules={"numpy": "==9.9"}, now=23600)
+    mission(owner=late, name="Other target", target="cp314-win_amd64", now=23600)
+    with store.write() as s:
+        before = corrections.reach(s, response)
+        assert not s.dirty and not s.new and not s.deleted
+        assert before == {
+            "project": "numpy",
+            "target": DEFAULT,
+            "status": "match",
+            "version": "1.0",
+            "file": "numpy-" + OK,
+            "serial": 2,
+            # The curator, the reader's fork and a later silent baseline.
+            "active_private_watches": 3,
+            "active_listings": [listing],
+            "unmarked_alerts_from_private_watches": 2,
+            "unmarked_alerts_from_listings": 3,
+            "alerts_already_corrected": 0,
+            "scheduling_suspended": False,
+        }
+        assert all(who not in str(before) for who in people)
+        assert "Private fork" not in str(before) and "Late baseline" not in str(before)
+        corrections.correct(s, response, listing, "target", 23700, apply=True)
+    with store.write() as s:
+        s.get(Registry, "pypi").stopped = True
+        s.flush()
+        after = corrections.reach(s, response)
+        assert after["active_listings"] == [] and after["unmarked_alerts_from_listings"] == 0
+        assert after["active_private_watches"] == 3 and after["alerts_already_corrected"] == 3
+        assert after["unmarked_alerts_from_private_watches"] == 2 and after["scheduling_suspended"]
+        useful = s.scalar(select(Feedback.id).filter_by(choice="useful"))
+        for unknown in (useful, "missing"):
+            with pytest.raises(LookupError):
+                corrections.reach(s, unknown)
+
+
 def test_operator_guards_and_rollback(store, report):
     response, listing, _ = report
     with store.write() as s:
@@ -161,6 +213,7 @@ def test_cli_is_preview_first(store, report, monkeypatch, capsys):
         return json.loads(data)
 
     command = ("correct", response, "--listing", listing, "--reason", "file")
+    assert run("reach", response)["active_listings"] == [listing]
     assert not run(*command)["applied"] and run("corrections") == []
     assert run(*command, "--apply")["applied"]
     assert run("corrections")[0]["sent"] == 1

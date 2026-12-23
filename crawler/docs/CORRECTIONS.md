@@ -27,6 +27,7 @@ An operator-confirmed correction marks the affected item on the original alert. 
 Use the trusted owner terminal for the intended pilot database. In the isolated beta use the same commands prefixed by `beta_compose run --rm --no-deps migrate` from the [host guide](HOSTED.md). Keep response and listing references private.
 
 1. Run `python -m app.pilot responses`. Locate an open `wrong` report. Check the package, target, serial and file against the original reviewed change. Reconcile later PyPI uploads or withdrawals before deciding. A correction is possible only while the copy is listed. A normal withdrawal removes the follow list.
+   To see how far the reported result spread, run `python -m app.pilot reach RESPONSE_ID` before and after a correction. It changes nothing. It counts active private watches and lists active shared copies that currently hold the same status, version and file for that package and target. It also counts delivered alerts that carry the result and are not marked. Private watch names, owners and handles are never printed. Another target or a different file is outside the count, so check those separately if the selected version itself is wrong.
 2. If the report is mistaken, use `python -m app.pilot dismiss RESPONSE_ID`. An ineligible vote can be removed using `invalidate RESPONSE_ID`. Neither command sends a notice.
 3. For a substantiated error, choose **version** for a bad release selection, **file** for incorrect file availability or **target** for an incorrect compatibility result. Replace both identifiers below. Review the preview, especially the number of subscriptions that will end.
 
@@ -41,7 +42,7 @@ python -m app.pilot correct RESPONSE_ID --listing LISTING_ID --reason target --a
 python -m app.pilot corrections
 ```
 
-5. Check the recorded counts. If the evaluator may be faulty, suspend checks, investigate other missions with the same inputs, and use separately approved channels for any necessary outreach. A reviewed correction only covers that public change. It does not repair the evaluator, revise PyPI facts, recall downloads or alert other independent copies. Resolve the cause before accepting another submission.
+5. Check the recorded counts. If the evaluator may be faulty, suspend checks, investigate other missions with the same inputs using `reach`, and use separately approved channels for any necessary outreach. A reviewed correction only covers that public change. It does not repair the evaluator, revise PyPI facts, recall downloads or alert other independent copies. Resolve the cause before accepting another submission.
 
 ## Who gets an update?
 

@@ -29,6 +29,9 @@ def main():
     actions.add_parser("impact")
     actions.add_parser("responses")
     actions.add_parser("corrections", help="Review applied corrections and delivery counts")
+    actions.add_parser(
+        "reach", help="Count other watches and alerts with the reported result, without changes"
+    ).add_argument("response")
     fix = actions.add_parser("correct", help="Preview a correction, withdrawal and inbox notices")
     fix.add_argument("response")
     fix.add_argument("--listing", required=True)
@@ -77,6 +80,8 @@ def main():
                     ),
                     indent=2,
                 )
+            elif args.action == "reach":
+                output = json.dumps(corrections.reach(s, args.response), indent=2)
             elif args.action == "corrections":
                 output = json.dumps(corrections.history(s), indent=2)
             elif args.action == "responses":

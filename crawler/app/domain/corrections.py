@@ -1,10 +1,22 @@
 """Reviewed retractions. Only the trusted pilot CLI can apply them."""
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
-from app.db.models import Change, Correction, Feedback, Follow, Notice, Publication, Revision
+from app.db.models import (
+    Change,
+    Correction,
+    Feedback,
+    Follow,
+    Mission,
+    Notice,
+    Publication,
+    Registry,
+    Requirement,
+    Revision,
+)
 
 from . import community
+from .missions import chunks
 from .outcomes import ALERT_KINDS
 
 REASONS = {
@@ -132,6 +144,91 @@ def correct(s, response, listing, reason, now, *, apply=False):
         "subscriptions_ended": len(followers),
         "original_alerts": affected,
         "new_correction_notices": sent,
+    }
+
+
+def same_result(evidence, reported):
+    return bool(evidence) and all(
+        evidence.get(key) == reported.get(key) for key in ("status", "version", "file")
+    )
+
+
+def reach(s, response):
+    """Read-only. Where else did the reported result appear? Private watches are only counted."""
+    match = s.execute(
+        select(Change, Revision.target)
+        .join(Feedback, Feedback.change == Change.id)
+        .join(Revision, Revision.id == Change.revision)
+        .where(
+            Feedback.id == response,
+            Feedback.choice == "wrong",
+            or_(Feedback.moderation.is_(None), Feedback.moderation == "corrected"),
+            Change.kind == "confirmed",
+        )
+    ).one_or_none()
+    if not match:
+        raise LookupError("Expected an open or corrected evidence report")
+    reported, target = match
+
+    # A first check is a silent baseline. Read current state as well as confirmed changes.
+    current = {"private": set(), "shared": set()}
+    listings = {}
+    stmt = (
+        select(Mission.id, Mission.owner, Publication.id, Requirement.confirmed)
+        .join(Revision, (Revision.mission == Mission.id) & (Revision.ordinal == Mission.revision))
+        .join(Requirement, Requirement.revision == Revision.id)
+        .outerjoin(Publication, Publication.monitor == Mission.id)
+        .where(
+            Requirement.project == reported.project,
+            Revision.target == target,
+            Mission.archived.is_(False),
+        )
+    )
+    for mission, owner, listing, evidence in s.execute(stmt):
+        if same_result(evidence, reported.after):
+            shared = owner == community.GALLERY
+            current["shared" if shared else "private"].add(mission)
+            if shared:
+                listings[mission] = listing
+
+    changes = {
+        change.id: change.observation
+        for change in s.scalars(
+            select(Change)
+            .join(Revision, Revision.id == Change.revision)
+            .where(
+                Change.project == reported.project,
+                Change.kind == "confirmed",
+                Revision.target == target,
+            )
+        )
+        if same_result(change.after, reported.after)
+    }
+    keys = sorted({f"{obs}/{kind}/{target}" for obs in changes.values() for kind in ALERT_KINDS})
+    delivered = {"private": set(), "shared": set()}
+    marked = set()
+    for batch in chunks(keys):
+        for note in s.scalars(select(Notice).where(Notice.dedupe.in_(batch))):
+            for item in note.items:
+                if item.get("change") not in changes:
+                    continue
+                if "correction" in item:
+                    marked.add(note.id)
+                else:
+                    delivered["shared" if item.get("public") else "private"].add(note.id)
+    return {
+        "project": reported.project,
+        "target": target,
+        "status": reported.after["status"],
+        "version": reported.after["version"],
+        "file": reported.after["file"],
+        "serial": reported.after["serial"],
+        "active_private_watches": len(current["private"]),
+        "active_listings": sorted(listings.values()),
+        "unmarked_alerts_from_private_watches": len(delivered["private"]),
+        "unmarked_alerts_from_listings": len(delivered["shared"]),
+        "alerts_already_corrected": len(marked),
+        "scheduling_suspended": s.get(Registry, "pypi").stopped,
     }
 
 

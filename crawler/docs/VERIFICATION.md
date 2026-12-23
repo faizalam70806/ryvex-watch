@@ -29,9 +29,9 @@ Not yet observed: a run started by the schedule itself, an alert from a real PyP
 
 ## Evidence reach command · 23 December 2026
 
-- Commit `1d0a858` adds the read-only [`reach` command](CORRECTIONS.md) for operators. It has no migration and no web route. One test covers private counts, a silent baseline, another rule, another target, corrected alerts and a refused identifier, on SQLite and PostgreSQL.
+- Commit `69cbb6f` adds the read-only [`reach` command](CORRECTIONS.md) for operators. It has no migration and no web route. One test covers private counts, a silent baseline, another rule, another target, corrected alerts and a refused identifier, on SQLite and PostgreSQL.
 - The full staging run passed 214 tests with PostgreSQL 16.16, Nginx 1.24.0, age 1.1.1 and Brave 159. SQLite passed 178 with 36 opt-in skips, and the three scale checks passed.
-- Repeated the [Compose upgrade rehearsal](UPGRADE.md) from `43a9296` to `1d0a858` in the same offline guest, including the reboot. The new local image ID was `sha256:d40a7ff02b27fc1f6cc239e36d89b8e55f0b7c7d2d78f637a29aaa04d1b00329`. The limits listed below still apply.
+- Repeated the [Compose upgrade rehearsal](UPGRADE.md) from `43a9296` to `69cbb6f` in the same offline guest, including the reboot. The new local image ID was `sha256:d40a7ff02b27fc1f6cc239e36d89b8e55f0b7c7d2d78f637a29aaa04d1b00329`. The limits listed below still apply.
 
 ## v0.18-local populated upgrade · 23 December 2026
 

@@ -26,7 +26,7 @@ The integration runner creates and stops a disposable PostgreSQL cluster. Some t
 
 ## Candidate test result
 
-On 23 December 2026 the [populated upgrade rehearsal](crawler/docs/UPGRADE.md) passed from v0.17-rc1 to v0.18-local on SQLite and on the real beta Compose stack in a disconnected disposable guest. It covered the correction, runtime roles, container recreation, a guest reboot, an encrypted restore to a second server with a later deletion, and rollback with the old build. It was repeated for `1d0a858`, which adds the read-only `reach` operator command. No other application code has changed since `6ee1518`.
+On 23 December 2026 the [populated upgrade rehearsal](crawler/docs/UPGRADE.md) passed from v0.17-rc1 to v0.18-local on SQLite and on the real beta Compose stack in a disconnected disposable guest. It covered the correction, runtime roles, container recreation, a guest reboot, an encrypted restore to a second server with a later deletion, and rollback with the old build. It was repeated for `69cbb6f`, which adds the read-only `reach` operator command. No other application code has changed since `6ee1518`.
 
 With the new scripts included, the release check verified 175 files and passed 178 SQLite tests with 36 opt-in skips, plus the seven original worker tests. The full PostgreSQL, HTTPS, Chromium and encrypted recovery run passed all 214 tests. The three separate scale checks passed, again marking 990 earlier deliveries and sending 988 new notices. The archive for this checkpoint has SHA-256 `c99c65e5dbf53ff3d8f98b6584e4481cd2b1b1174a7e17de766c4534c17f616c` on Python 3.12 Linux. The earlier v0.18-local archive from 21 December was `0aab779bcba847157f47ddb1830622b732478bd97a8626513465477949debecc`.
 

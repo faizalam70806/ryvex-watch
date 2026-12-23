@@ -5,7 +5,7 @@ Tested locally on 20–23 December 2026 IST. Python 3.12 on Linux. The distribut
 
 ## New look and unattended repairs · 23 December 2026
 
-The full suites now run on GitHub for every push. See the [workflow](../../.github/workflows/checks.yml).
+The full suites now run on GitHub for every push. See the [workflow](https://github.com/faizalam70806/ryvex-watch/blob/main/.github/workflows/checks.yml).
 
 - [Run 51345913664](https://github.com/faizalam70806/ryvex-watch/actions/runs/51345913664) passed 197 SQLite tests with 36 opt-in skips, 233 tests on PostgreSQL 16 with the private HTTPS proxy and Chrome, and the three scale checks. The spider was redrawn afterwards. The workflow page shows the result for the current commit.
 - About 34,500 malformed requests against a disposable SQLite workspace, with the rate limiter bypassed, caused no server error. Another 14,878 ran with the limiter on.

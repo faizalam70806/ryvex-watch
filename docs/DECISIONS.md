@@ -11,6 +11,7 @@
 | Explicit private decisions | Reading is independent of acting. No invisible open tracking or synthetic adoption. Public reputation has separate verification, alias and minimum-support gates. |
 | Keep Python, SQL and the existing browser stack | Fits owner skills and budget. SQLite for desktop, PostgreSQL policies for multiple users. Avoid speculative service splits, dependencies or rewrites. Profile lock contention first. |
 | Visualize real work | Keep the original Kestrel aesthetic. Patrol speed, pausing playback and retrying a failed check are distinct. Preserve HTML and reduced-motion paths. Simulation must be obvious even offline. |
+| Launch without accounts first | The owner has no hosting budget. A static site on GitHub Pages can publish the same evidence and alerts for free, and stores no personal data. It cannot offer private missions, follows or corrections. Free database tiers were not used because they add secrets, personal data and an expiry risk. |
 | Separate deployment modes | No public tunnel to the trusted desktop. Keep the pilot and Google beta separate. Preserve the identity binding key. A restore must not resurrect credentials or reverse privacy decisions. |
 
 ## Pitfalls from prior work

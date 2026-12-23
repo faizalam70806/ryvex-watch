@@ -58,6 +58,7 @@ TREES = {
     "app": {".png", ".sql", ".py", ".js", ".css", ".svg", ".html"},
     "docs": {".md"},
     "src": {".html", ".js", ".css"},
+    "edition": {".css", ".html", ".jpg", ".js", ".json", ".md", ".py", ".txt", ".xml", ".yml"},
     "migrations": {".py", ".mako"},
     "tests": {".py"},
 }

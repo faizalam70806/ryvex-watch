@@ -1,0 +1,14 @@
+name: Ask for a package
+description: Suggest a PyPI package for Kestrel to check.
+title: "Package: "
+labels: ["package request"]
+body:
+  - type: input
+    id: package
+    attributes: {label: Name on PyPI}
+    validations: {required: true}
+  - type: textarea
+    id: upgrade
+    attributes:
+      label: What upgrade is it blocking?
+      description: This request is public. Leave out private project details.

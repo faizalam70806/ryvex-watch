@@ -1,6 +1,6 @@
 # Ryvex Watch development handoff
 
-**Current milestone** — v0.18-local. The previous candidate was v0.17-rc1 at `43a9296`. Shared inbox evidence, operator corrections and an offline community walkthrough are ready for local testing. The invitation-only beta has no live host or configured Google client. No deployment, paid services, real invitations or outreach have been authorized.
+**Current milestone** — v0.18-local. The previous candidate was v0.17-rc1 at `43a9296`. Shared inbox evidence, operator corrections and an offline community walkthrough are ready for local testing. The invitation-only beta has no live host or configured Google client. On 23 December 2026 the owner asked for a launch without any spending. The account-free [public edition](crawler/docs/PUBLIC_EDITION.md) is live on GitHub Pages. Paid services, real invitations and outreach are still not authorized.
 
 ## Resume in a fresh checkout
 
@@ -11,8 +11,8 @@ cd crawler
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-ruff check app tests *.py
-ruff format --check app tests *.py
+ruff check app edition tests *.py
+ruff format --check app edition tests *.py
 python verify_release.py
 ```
 
@@ -30,6 +30,8 @@ On 23 December 2026 the [populated upgrade rehearsal](crawler/docs/UPGRADE.md) p
 
 With the new scripts included, the release check verified 175 files and passed 178 SQLite tests with 36 opt-in skips, plus the seven original worker tests. The full PostgreSQL, HTTPS, Chromium and encrypted recovery run passed all 214 tests. The three separate scale checks passed, again marking 990 earlier deliveries and sending 988 new notices. The archive for this checkpoint has SHA-256 `c99c65e5dbf53ff3d8f98b6584e4481cd2b1b1174a7e17de766c4534c17f616c` on Python 3.12 Linux. The earlier v0.18-local archive from 21 December was `0aab779bcba847157f47ddb1830622b732478bd97a8626513465477949debecc`.
 
+After the public edition was added, the release check verified 204 files and passed 194 SQLite tests with 36 opt-in skips. That archive has SHA-256 `38244a61b95d571b80dffca5e6f91f649d95521487f80c1ec11dbf0a1c793fa0`. The PostgreSQL, HTTPS and browser staging suite was not repeated, because the application itself did not change.
+
 The release ZIP is built from `crawler/`. Local archives stay out of Git. The [community replay](previews/replay-v0.18.md) in the repository can be reproduced with `python -m app.community_replay` and a new output filename. The browser walkthrough uses simulated data only. The Google secret rotation drill in the notes was last run for v0.17-rc1. No milestone has used a real Google client.
 
 ## Product and boundaries
@@ -41,6 +43,7 @@ Kestrel monitors public PyPI wheel metadata for Windows Python upgrades. Users c
 | Scheduling, leases and retries | `crawler/app/jobs/worker.py`, `crawler/app/sources/pypi.py` |
 | Catalog, private missions, reviewed copies and notices | `crawler/app/domain/` |
 | FastAPI, templates and static browser code | `crawler/app/web/` |
+| Public website, feeds and alerts | `crawler/edition/`, [guide](crawler/docs/PUBLIC_EDITION.md) |
 | Original network demo | `crawler/src/` and `crawler/build.py`. Rebuild generated `Kestrel.html` after source changes. |
 | Database | `crawler/app/db/`, Alembic revision 009, [role setup](crawler/docs/POSTGRES.md) |
 | Operator controls | `crawler/app/pilot.py`, `crawler/hosted.py`, [beta guide](crawler/docs/HOSTED.md) |
@@ -55,6 +58,8 @@ The trusted desktop service uses loopback port 8180 and real local SQLite record
 - Test the 008 → 009 upgrade on disposable data. The desktop database was left unchanged. Before any real upgrade, make a verified backup. For a PostgreSQL installation read [role setup](crawler/docs/POSTGRES.md). Apply both policies and use matching components.
 
 ## Next decisions
+
+The public edition needs no decision to keep running. The items below apply to the version with accounts.
 
 1. **Local upgrade rehearsal is complete.** Repeat it with `python upgrade_lab.py --new HEAD` for each candidate, and on Compose before changing a populated host. Follow [next tasks](docs/NEXT_TASKS.md) for what remains.
 2. When the owner authorizes hosting, use the [host checklist](crawler/docs/HOSTED.md). Verify DNS, TLS renewal, tester access restrictions, a real Google sign-in and return, revocation and a recovery drill on a separate host. Never request secrets in chat.

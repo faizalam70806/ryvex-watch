@@ -2,6 +2,18 @@
 
 Tested locally on 20–23 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
 
+
+## Public edition · 23 December 2026
+
+The [public edition](PUBLIC_EDITION.md) ran end to end on GitHub.
+
+- The first check, made from the development computer, recorded all 24 packages with no errors. GitHub then repeated all 24 itself, also with no errors.
+- The home page, patrol, package page, feeds, sitemap and missing-page response were loaded from the public address. The browser console was empty. The watch builder, version rules, saved watch, visit comparison and a hostile watch name were exercised in a local copy at phone and desktop widths.
+- The real alert code posted one made-up change to a temporary locked issue and posted nothing on an immediate second run. That issue and its branch were deleted.
+- The 16 synthetic tests cover confirmation delays, failures, rate limits, feeds, links, export contents, and 290 version rules compared between the browser code and `packaging`.
+
+Not yet observed: a run started by the schedule itself, an alert from a real PyPI change, email arriving in a subscriber's mailbox, or any real visitor.
+
 ## Evidence reach command · 23 December 2026
 
 - Commit `1d0a858` adds the read-only [`reach` command](CORRECTIONS.md) for operators. It has no migration and no web route. One test covers private counts, a silent baseline, another rule, another target, corrected alerts and a refused identifier, on SQLite and PostgreSQL.

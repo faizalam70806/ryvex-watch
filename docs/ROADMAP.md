@@ -14,6 +14,8 @@ The owner's original phases were product research and selection, product specifi
 
 ## Priority after v0.18-local
 
+The owner chose a zero-cost launch on 23 December 2026. The [public edition](../crawler/docs/PUBLIC_EDITION.md) replaces hosting as the first real test of demand. Items 2 and 3 wait for a budget or a donated host.
+
 1. **P0 local, done 23 December** — [upgrade and recovery exercise](../crawler/docs/UPGRADE.md). Migrated and restored accounts, permissions, evidence, redaction and delivery were checked. Repeat for each candidate.
 2. **P0 before live use** — only with approval, secure an isolated host and web client. Test DNS, TLS renewal, ingress restrictions, real consent and return, revocation, deletion, off-host restore and operator response to incorrect evidence. No participant data before operational checks.
 3. **P1 invited validation** — with outreach approval recruit a small independent group. Observe creation → approval → follow → confirmed alert → decision. Use [measurement rules](../crawler/docs/VALIDATION.md). The working hypothesis is four of the first ten eligible recipients acting within seven days after all ten have a full observation window. This is a founder threshold, not market proof. Low exposure is inconclusive. Investigate false all-clears before expansion.

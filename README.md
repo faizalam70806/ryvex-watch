@@ -6,6 +6,10 @@ Kestrel checks public PyPI file metadata for the packages you need together. Cho
 
 ![Kestrel in the offline exercise with a simulated rate limit](previews/lab-wait-1280.png)
 
+## Use the free public site
+
+[Is your Python upgrade ready on Windows?](https://faizalam70806.github.io/ryvex/) needs no account or installation. See [how it is published](crawler/docs/PUBLIC_EDITION.md).
+
 ## Explore the community workflow offline
 
 [Download the interactive replay](previews/Ryvex-Community-Replay.html) and open the saved file in a browser. It shows how a single package check serves a creator and a follower, how an alert is confirmed, and what happens after a human review. Every account and registry response in this walkthrough is synthetic. See the [phone and desktop previews](previews/replay-v0.18.md).

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Ryvex: {{title}}</title>
+<id>{{address}}</id>
+<link rel="self" type="application/atom+xml" href="{{address}}"/>
+<link rel="alternate" type="text/html" href="{{site}}{{'packages/' ~ baseline[0] ~ '/' if baseline else 'changes/'}}"/>
+<updated>{{(changes[0].at if changes else state.began)|iso}}</updated>
+<author><name>Kestrel, Ryvex</name></author>
+{% for c in changes %}
+<entry><id>{{site}}changes/#{{c.id}}</id><title>{{c|sentence}}</title><updated>{{c.at|iso}}</updated>
+<link href="{{site}}packages/{{c.project}}/#{{c.target}}"/>
+<content type="text">{{c|difference}}{% if c.after.file %} File: {{c.after.file}}.{% endif %} PyPI serial {{c.after.serial}}. A wheel is not a runtime guarantee.</content></entry>
+{% endfor %}
+<entry><id>{{address}}#start</id><title>Feed started</title><updated>{{state.began|iso}}</updated>
+<link href="{{site}}{{'packages/' ~ baseline[0] ~ '/#' ~ baseline[1] if baseline else 'changes/'}}"/>
+<content type="text">Kestrel started watching. This entry is a starting point, not a change. New entries appear after two checks agree.</content></entry>
+</feed>

@@ -1,0 +1,11 @@
+{% if changes %}
+<ol class="history">
+{% for c in changes %}
+<li id="{{c.id}}" class="{{c.kind}}"><time datetime="{{c.at|iso}}">{{c.at|words}}</time>
+<div><h3><a href="{{root}}packages/{{c.project}}/#{{c.target}}">{{c|sentence}}</a></h3><p>{{c|difference}}</p>
+{% if c.after.file %}<p><code>{{c.after.file}}</code></p>{% endif %}</div></li>
+{% endfor %}
+</ol>
+{% else %}
+<p>Nothing has changed since Kestrel’s first check on {{state.began|words}}. The first check is a starting point, so it is not listed as a change.</p>
+{% endif %}

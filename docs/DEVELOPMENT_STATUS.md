@@ -1,6 +1,8 @@
 # Development status · 23 December 2026
 
-**Latest checkpoint.** The [populated upgrade rehearsal](../crawler/docs/UPGRADE.md) passed on SQLite and on a disconnected Compose stack, from `43a9296` to `6ee1518`. It added scripts, seven tests and documentation. A later commit, `1d0a858`, added the read-only `reach` operator command and passed the same Compose rehearsal. Current counts are 178 SQLite passes with 36 skips, 214 full staging passes and 3 scale passes. See the [verification log](../crawler/docs/VERIFICATION.md). The record below describes the 21 December application baseline.
+**Public edition live.** A static site with scheduled PyPI checks, feeds and GitHub alerts launched on 23 December at no cost. See the [guide](../crawler/docs/PUBLIC_EDITION.md) and [verification log](../crawler/docs/VERIFICATION.md). The application with accounts is unchanged and still local.
+
+**Previous checkpoint.** The [populated upgrade rehearsal](../crawler/docs/UPGRADE.md) passed on SQLite and on a disconnected Compose stack, from `43a9296` to `6ee1518`. It added scripts, seven tests and documentation. A later commit, `1d0a858`, added the read-only `reach` operator command and passed the same Compose rehearsal. Current counts are 178 SQLite passes with 36 skips, 214 full staging passes and 3 scale passes. See the [verification log](../crawler/docs/VERIFICATION.md). The record below describes the 21 December application baseline.
 
 **Stopped after v0.18-local.** Private `main` and local HEAD both resolved to `6ee1518` before this documentation change. Clean working tree, no pending implementation files. `8b9bef3` added the shared evidence, review and replay work. `6ee1518` recorded its digest and upgrade rehearsal. Previous candidate `43a9296` used schema 008. See [changelog](../CHANGELOG.md).
 

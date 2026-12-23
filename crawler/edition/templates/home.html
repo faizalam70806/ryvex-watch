@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% set first = targets|first %}
+{% block title %}Is your Python upgrade ready on Windows? Ryvex{% endblock %}
+{% block description %}See which of {{projects|length}} popular Python packages have a wheel for Python 3.15 and 3.14 on Windows x64 and ARM64. Checked every three hours. Free, no account.{% endblock %}
+{% block main %}
+<section class="opening">
+<div><h1>Is your Python upgrade ready on Windows?</h1>
+<p>Pick the packages you depend on. Kestrel checks PyPI every three hours for a wheel that your Python version and processor can install without compiling.</p>
+<p class="plain">Free. No account.</p></div>
+<a class="still" href="patrol/"><img src="assets/patrol.jpg" width="1200" height="630" alt="Kestrel, a wireframe spider, walking a network of package nodes"><span>Watch Kestrel’s patrol</span></a>
+</section>
+
+<section id="saved" hidden aria-labelledby="saved-title"><h2 id="saved-title">Your saved watches</h2><ul id="saved-list"></ul></section>
+
+<div class="board" id="board">
+<section class="packages" aria-labelledby="packages-title">
+<div class="bar"><h2 id="packages-title">Packages</h2>
+<label class="target">Upgrading to <select id="target">{% for key, name in targets.items() %}<option value="{{key}}">{{name}}</option>{% endfor %}</select></label></div>
+<div class="starters" id="starters" hidden><span>Start with</span>
+{% for name, members in starters.items() %}<button type="button" data-pick="{{members|join(',')}}">{{name}}</button>{% endfor %}
+<button type="button" data-pick="">Clear</button></div>
+<ul class="rows" id="rows">
+{% for name, entry in projects.items() %}
+{% set found = entry.targets.get(first) %}
+<li data-project="{{name}}">
+<div class="row"><label><input type="checkbox" value="{{name}}" hidden><b>{{name}}</b></label>
+<span class="version">{{(found.version if found) or ""}}</span>
+<span class="state {{found.shown if found else 'waiting'}}">{{labels[found.shown if found else 'waiting']}}</span>
+<a class="more" href="packages/{{name}}/">Details<span class="unseen"> for {{name}}</span></a></div>
+<div class="panel" hidden></div></li>
+{% endfor %}
+</ul>
+<noscript><p>This list shows {{targets[first]}}. Turn on JavaScript to choose another target or save a watch. Each package’s page lists every target.</p></noscript>
+</section>
+
+<aside class="answer" id="answer" hidden aria-labelledby="verdict">
+<div aria-live="polite"><h2 id="verdict"></h2><p id="why"></p></div>
+<div id="tools"><label>Name this watch<input id="name" maxlength="48" placeholder="Data lab upgrade" autocomplete="off"></label>
+<div class="buttons"><button type="button" class="main" id="save">Save in this browser</button><button type="button" id="share">Copy link</button></div>
+<p id="done" role="status"></p></div>
+<div class="alerts"><h3>Get told when this changes</h3>
+<p>{% if topics %}<a id="mail" href="#">Subscribe by email on GitHub</a> with a free GitHub account. {% endif %}Or add a feed to any reader:</p>
+<ul id="feeds"></ul></div>
+<p class="limit">A wheel means pip can install the package without compiling it. It does not test your code or the package’s other dependencies.</p>
+</aside>
+</div>
+{% endblock %}
+{% block scripts %}<script id="topics" type="application/json">{{ {"repo": repo, "topics": topics}|tojson }}</script>
+<script src="assets/versions.js"></script><script src="assets/home.js"></script>{% endblock %}

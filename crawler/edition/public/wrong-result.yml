@@ -1,0 +1,22 @@
+name: Wrong result
+description: A package shows the wrong answer for a target.
+title: "Wrong result: "
+labels: ["wrong result"]
+body:
+  - type: input
+    id: package
+    attributes: {label: Package, placeholder: numba}
+    validations: {required: true}
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target
+      options: [Python 3.15 on Windows ARM64, Python 3.15 on Windows x64, Python 3.14 on Windows ARM64, Python 3.14 on Windows x64]
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should it say?
+      description: This report is public. Leave out private project details.
+      placeholder: PyPI lists a matching file named …
+    validations: {required: true}

@@ -32,6 +32,7 @@ FILES = [
 ]
 PLACED = {
     "edition/public/README.md": "README.md",
+    "edition/public/ai-use.txt": "AI_USE.txt",
     "edition/public/ignore.txt": ".gitignore",
     "edition/public/patrol.yml": ".github/workflows/patrol.yml",
     "edition/public/wrong-result.yml": ".github/ISSUE_TEMPLATE/wrong-result.yml",

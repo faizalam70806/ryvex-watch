@@ -79,8 +79,10 @@ function open(watch){
 
 // The dial is a wheel with one segment per package. Filled segments have a wheel.
 const SVG='http://www.w3.org/2000/svg';
-function dial(answers){
- const svg=document.createElementNS(SVG,'svg'), n=answers.length, gap=n>1?Math.min(12,110/n):0;
+function dial(answers,box){
+ const n=answers.length, old=box?.firstElementChild;
+ if(old?.childElementCount===n){answers.forEach((yes,i)=>old.children[i].setAttribute('class',yes?'yes':'no'));return old}
+ const svg=document.createElementNS(SVG,'svg'), gap=n>1?Math.min(12,110/n):0;
  svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('aria-hidden','true');
  answers.forEach((yes,i)=>{
   const c=document.createElementNS(SVG,'circle');
@@ -88,6 +90,7 @@ function dial(answers){
   for(const [k,v] of Object.entries(set))c.setAttribute(k,v);
   svg.append(c)
  });
+ box?.replaceChildren(svg);
  return svg
 }
 function weave(where,results){
@@ -122,11 +125,12 @@ function verdict(results){
  if(unsure.length)why.push('No settled result yet for '+list(unsure)+'.');
  return [ready.length+' of '+names.length+(ready.length===1?' has a wheel':' have wheels'),why.join(' ')]
 }
-// On narrow screens the answer sits below the list, so a bar repeats it until it is in view.
-let answerSeen=false;
+// On narrow screens the answer sits below the list, so a bar repeats it until you reach it.
+// The bar floats above the page. Showing it never changes the page's height.
+let answerAhead=true;
+const bar=()=>$('brief').classList.toggle('on',watching.size>0&&answerAhead);
 new IntersectionObserver(([entry])=>{
- answerSeen=entry.isIntersecting;
- $('brief').hidden=!watching.size||answerSeen
+ answerAhead=!entry.isIntersecting&&entry.boundingClientRect.top>0;bar()
 }).observe($('answer'));
 $('brief').onclick=e=>{e.preventDefault();$('answer').scrollIntoView();$('answer').focus({preventScroll:true})};
 let turn=0;
@@ -148,18 +152,66 @@ async function draw(){
  }
  const chosen=watching.size?names.filter(n=>watching.has(n)):names;
  weave(where,results);
- $('dial').replaceChildren(dial(chosen.map(n=>results.get(n).shown==='match')));
+ dial(chosen.map(n=>results.get(n).shown==='match'),$('dial'));
  $('clear').hidden=!watching.size;
  const [head,why]=verdict(new Map(chosen.map(n=>[n,results.get(n)])));
  $('verdict').textContent=$('brief-text').textContent=head;
- $('brief').hidden=!watching.size||answerSeen;
+ bar();
  $('why').textContent=why+(watching.size?'':' Pick the packages you use to see your own answer.');
  $('tools').hidden=!watching.size;
- if(topics[where])$('mail').href=repo+'/issues/'+topics[where];
+ if($('mail')&&topics[where])$('mail').href=repo+'/issues/'+topics[where];
  const feeds=watching.size&&watching.size<=8?chosen.map(n=>[n,where+'/'+n]):[['All packages',where]];
  $('feeds').replaceChildren(...feeds.map(([label,path])=>{const li=make('li');li.append(make('a',label,{href:'feeds/'+path+'.xml'}));return li}));
  history.replaceState(null,'',watching.size?pack(current()):location.pathname);
+ count();find();
+ await Promise.all([across(chosen,mine),plan(chosen,results,mine)])
 }
+
+// The same list on all four targets. Choosing one moves the whole page to it.
+async function across(chosen,mine){
+ for(const b of $('each').children){
+  const where=b.dataset.target;
+  const shown=await Promise.all(chosen.map(n=>result(n,where,watching.has(n)?rules[n]:''))).catch(()=>[]);
+  if(mine!==turn)return;
+  const ready=shown.filter(r=>r.shown==='match').length;
+  b.setAttribute('aria-pressed',where===target());b.querySelector('b').textContent=ready+' of '+chosen.length;
+  b.classList.toggle('full',ready===chosen.length);b.querySelector('i').style.transform='scaleX('+ready/chosen.length+')'
+ }
+}
+$('each').onclick=e=>{const b=e.target.closest('button');if(b){aim(b.dataset.target);draw()}};
+
+const settled=s=>!!s&&!['error','stale','waiting','pending','unknown'].includes(s);
+// One line per package: what to install, change or wait for. Also the text that gets copied.
+function step(name,r,rule,{from,newest}){
+ if(!settled(r.shown))return {rank:1,shown:r.shown,say:r.shown==='pending'?['Kestrel is confirming a new result.']:['No recent result. Try again later.'],line:'# '+name+': no settled result yet'};
+ if(r.shown==='match')return rule
+  ?{rank:2,shown:'match',say:['Keep your limit. Version ',r.version,' fits it.'],line:name+rule}
+  :{rank:2,shown:'match',say:['Use ',from||r.version,' or newer.'],line:name+'>='+(from||r.version)};
+ if(from)return {rank:0,shown:r.shown,say:['Move to ',from,' or newer.'],line:name+'>='+from};
+ if(newest)return {rank:0,shown:r.shown,say:['Use ',newest,'. Later releases have no wheel yet.'],line:name+'=='+newest};
+ return {rank:0,shown:r.shown,say:['Wait. No release has a wheel yet.'],line:'# '+name+': no wheel yet'}
+}
+let lines=[], unheard=[];
+async function plan(chosen,results,mine){
+ if(!watching.size){$('plan').hidden=true;return}
+ let steps;
+ try{
+  steps=await Promise.all(chosen.map(async n=>({name:n,rule:rules[n]||'',...step(n,results.get(n),rules[n]||'',reach(await table(n),target()))})))
+ }catch{if(mine===turn)$('plan').hidden=true;return}
+ if(mine!==turn)return;
+ steps.sort((a,b)=>a.rank-b.rank);
+ const change=steps.filter(s=>s.rank===0).length, where=runtime(target());
+ $('plan-for').textContent=change?(change===steps.length?(change===1?'This package needs':'All '+change+' packages need'):change+' of '+steps.length+(change===1?' packages needs':' packages need'))+' a change before '+where+'.':steps.every(s=>s.rank===2)?'Nothing blocks '+where+'. These versions have wheels.':'No blockers found for '+where+', but some results are not settled.';
+ $('steps').replaceChildren(...steps.map(s=>{
+  const li=make('li','',{className:s.rank?'':'todo'}), say=make('p');
+  say.append(...s.say.map((t,i)=>i===1?make('b',t):t));
+  li.append(make('span',data.labels[s.shown],{className:'state '+s.shown}),make('h3',s.name),make('code',s.rule),say);
+  return li
+ }));
+ lines=['# '+where+', from Ryvex on '+new Date().toISOString().slice(0,10),...[...steps].sort((a,b)=>a.name<b.name?-1:1).map(s=>s.line)];
+ $('plan').hidden=false
+}
+$('copy-plan').onclick=()=>copy([...lines,...(unheard.length?['# Not checked: '+unheard.join(', ')]:[])].join('\n')+'\n','Copied '+(lines.length-1)+(lines.length===2?' line.':' lines.'));
 
 function describe(li){
  const name=li.dataset.project, r=li.found, about=li.querySelector('.about');
@@ -174,7 +226,9 @@ function describe(li){
 }
 function toggle(li,show){
  const panel=li.querySelector('.panel'), name=li.dataset.project;
- panel.hidden=!show;li.classList.toggle('open',show);li.querySelector('.more').setAttribute('aria-expanded',show);
+ panel.hidden=!show;li.classList.toggle('open',show);
+ const more=li.querySelector('.more');
+ more.setAttribute('aria-expanded',show);more.setAttribute('aria-label',(show?'Hide':'Show')+' details for '+name);
  if(!show)return;
  const about=make('div','',{className:'about'}), label=make('label','Only these versions'), note=make('p','',{className:'wrong'});
  const input=make('input','',{value:rules[name]||'',placeholder:'>=2,<3',maxLength:64,spellcheck:false,autocomplete:'off'});
@@ -191,7 +245,6 @@ function toggle(li,show){
 
 // A list keeps its identity while other tabs add, change or remove lists.
 const same=(a,b)=>a.name===b.name&&a.target===b.target&&pack(a)===pack(b);
-const settled=s=>s&&!['error','stale','waiting','pending','unknown'].includes(s);
 let pass=0;
 async function drawSaved(){
  const mine=++pass, rows=[], seen=[];
@@ -210,7 +263,10 @@ async function drawSaved(){
   if(lost.length)text.append(make('p','Since your last visit: '+list(lost)+' lost a matching wheel.',{className:'wrong'}));
   seen.push({...w,last:{...last,...Object.fromEntries(Object.entries(now).filter(([,s])=>settled(s)))}});
   const show=make('button','Open',{type:'button',onclick:()=>{open(w);$('board').scrollIntoView()}});
-  const drop=make('button','Remove',{type:'button',onclick:()=>{store(saved().filter(x=>!same(x,w)));drawSaved()}});
+  const drop=make('button','Remove',{type:'button',onclick:()=>{
+   const before=saved();store(before.filter(x=>!same(x,w)));drawSaved();
+   toast('Removed '+title+'.','Undo',()=>{const now=saved();if(!now.some(x=>same(x,w)))now.splice(before.findIndex(x=>same(x,w)),0,w);store(now);drawSaved()})
+  }});
   for(const b of [show,drop])b.setAttribute('aria-label',b.textContent+' '+title);
   buttons.append(show,drop);li.append(wheel,text,buttons);rows.push(li)
  }
@@ -221,28 +277,48 @@ async function drawSaved(){
 }
 window.addEventListener('storage',e=>{if(e.key===KEY)drawSaved()});
 
-let notice;
-function say(text){$('done').textContent=text;clearTimeout(notice);notice=setTimeout(()=>$('done').textContent='',6000)}
 $('save').onclick=async()=>{
  const all=saved(), w=current(), at=all.findIndex(x=>x.name===w.name&&x.target===w.target&&(w.name||pack(x)===pack(w)));
- if(at<0&&all.length>=MOST)return say('This browser already has '+MOST+' lists. Remove one first.');
+ if(at<0&&all.length>=MOST)return toast('This browser already has '+MOST+' lists. Remove one first.');
  if(at<0)all.unshift(w);else all[at]=w;
- if(!store(all))return say('This browser blocks storage. Copy the link instead.');
- await drawSaved();say(at<0?'Saved in this browser.':'Updated your saved list.')
+ if(!store(all))return toast('This browser blocks storage. Copy the link instead.');
+ await drawSaved();toast(at<0?'Saved in this browser.':'Updated your saved list.','See lists',()=>$('saved').scrollIntoView())
 };
-$('share').onclick=async()=>{
- const link=location.origin+location.pathname+pack(current());
- try{await navigator.clipboard.writeText(link);say('Link copied.')}catch{say('Copy the address from your browser’s address bar.')}
-};
+$('share').onclick=()=>copy(location.origin+location.pathname+pack(current()),'Link copied. It holds this list.');
+$('name').onkeydown=e=>{if(e.key==='Enter')$('save').click()};
 $('name').onchange=()=>draw();
 pickers.onchange=()=>draw();
 pickers.onsubmit=e=>e.preventDefault();
-function find(){
- const text=$('find').value.trim().toLowerCase();let shown=0;
- for(const li of $('rows').children){li.hidden=!li.dataset.project.includes(text.replace(/[\s_.]+/g,'-'));shown+=!li.hidden}
- $('missing').hidden=shown>0
+let show='all';
+const kinds={all:()=>true,match:li=>li.found?.shown==='match',gap:li=>settled(li.found?.shown)&&li.found.shown!=='match',mine:li=>watching.has(li.dataset.project)};
+function count(){
+ for(const b of $('filters').querySelectorAll('[data-show]')){
+  b.querySelector('b').textContent=[...$('rows').children].filter(kinds[b.dataset.show]).length;
+  b.setAttribute('aria-pressed',b.dataset.show===show)
+ }
 }
-$('find').oninput=find;
+function find(){
+ const text=$('find').value.trim().toLowerCase().replace(/[\s_.]+/g,'-');let shown=0,named=0;
+ for(const li of $('rows').children){
+  const fits=li.dataset.project.includes(text);
+  li.hidden=!fits||!kinds[show](li);shown+=!li.hidden;named+=fits
+ }
+ $('missing').hidden=named>0;
+ $('none').hidden=shown>0||!named;
+ $('none').textContent=show==='mine'?'You have not picked a package yet.':show==='gap'?'Every package here has a wheel for this target.':'No package here has a wheel for this target.'
+}
+$('filters').onclick=e=>{const b=e.target.closest('[data-show]');if(b){show=b.dataset.show;count();find()}};
+$('find').oninput=()=>{if(show!=='all'){show='all';count()}find()};
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,dialog')){e.preventDefault();$('find').focus()}
+ if(e.key==='Escape'&&e.target===$('find')){$('find').value='';find()}
+});
+// Replacing a list keeps the old one a click away.
+function swap(next,said){
+ const before=current(), had=watching.size;
+ unheard=[];open(next);
+ had?toast(said,'Undo',()=>open(before)):toast(said)
+}
 function pick(name,on){
  on?watching.add(name):watching.delete(name);
  $('rows').querySelector('[data-project="'+name+'"] [type=checkbox]').checked=on;
@@ -254,7 +330,53 @@ web.onclick=e=>{
 };
 $('starters').onclick=e=>{
  const b=e.target.closest('button');
- if(b)open({name:'',target:target(),rules:Object.fromEntries(b.dataset.pick.split(',').filter(Boolean).map(p=>[p,'']))})
+ if(b)swap({name:'',target:target(),rules:Object.fromEntries(b.dataset.pick.split(',').map(p=>[p,'']))},'Now showing '+b.textContent+'.')
+};
+$('clear').onclick=()=>swap({name:'',target:target(),rules:{}},'List cleared.');
+const resting=$('read').textContent;
+let near='';
+// Only a real movement counts. Scrolling past the web must not wake it.
+web.onpointermove=e=>{
+ const name=data&&e.pointerType==='mouse'&&e.target.closest('.thread')?.dataset.project;
+ if(!name||name===near)return;
+ near=name;
+ const r=$('rows').querySelector('[data-project="'+name+'"]').found;
+ face(name);if(r)$('read').textContent=name+' '+(r.version||'')+': '+data.labels[r.shown].toLowerCase()
+};
+web.onpointerleave=()=>{near='';$('read').textContent=resting};
+
+// Reading a requirements file.
+const paster=$('paster');let heard;
+function listen(){
+ heard=readRequirements($('lines').value,Object.keys(data.projects));
+ const mine=Object.keys(heard.found), box=$('heard'), out=[];
+ if(mine.length)out.push(make('p',mine.length===1?'Ryvex checks 1 of these packages: '+mine[0]+'.':'Ryvex checks '+mine.length+' of these packages: '+list(mine)+'.',{className:'good'}));
+ for(const [asked,name] of heard.inside)out.push(make('p',asked+' installs '+name+', the part that needs a wheel, so Ryvex checks that.'));
+ if(heard.loose.length)out.push(make('p','Ryvex cannot follow the version limit on '+list(heard.loose)+', so it uses the latest release.'));
+ if(heard.others.length)out.push(make('p','Not covered: '+list(heard.others)+'.'));
+ if(!out.length&&$('lines').value.trim())out.push(make('p','No package names found. Put one package on each line.'));
+ box.replaceChildren(...out);
+ $('use').disabled=!mine.length;$('use').textContent=mine.length?'Check '+mine.length+(mine.length===1?' package':' packages'):'Check packages'
+}
+for(const b of document.querySelectorAll('[data-paste]')){b.hidden=true;b.onclick=()=>{listen();paster.showModal();$('lines').focus()}}
+$('lines').oninput=listen;
+$('leave').onclick=()=>paster.close();
+paster.onclick=e=>{if(e.target===paster)paster.close()};
+$('sample').onclick=()=>{$('lines').value='numpy==2.3.1\npandas>=2.2,<3\npyarrow==21.0.0\npydantic==2.11\nfastapi>=0.115\nflask==3.1.0\n';listen()};
+async function take(file){
+ if(!file)return;
+ if(file.size>4e5){$('heard').replaceChildren(make('p','That file is too large. Paste only the package lines.'));return}
+ $('lines').value=await file.text();listen()
+}
+$('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};
+paster.ondragover=e=>{e.preventDefault();paster.classList.add('over')};
+paster.ondragleave=()=>paster.classList.remove('over');
+paster.ondrop=e=>{e.preventDefault();paster.classList.remove('over');take(e.dataTransfer.files[0])};
+$('use').onclick=()=>{
+ paster.close();show='mine';
+ swap({name:$('name').value.trim(),target:target(),rules:heard.found},'Checking '+Object.keys(heard.found).length+(Object.keys(heard.found).length===1?' package':' packages')+' from your file.');
+ unheard=heard.others;
+ $('board').scrollIntoView()
 };
 window.addEventListener('hashchange',()=>{const w=unpack(location.hash);if(w)open(w)});
 
@@ -262,13 +384,14 @@ window.addEventListener('hashchange',()=>{const w=unpack(location.hash);if(w)ope
  try{data=await get('summary.json')}catch{$('missing').hidden=false;$('missing').textContent='The live results did not load, so this list may be out of date. Reload the page to choose packages.';return}
  for(const li of $('rows').children){
   const name=li.dataset.project, box=li.querySelector('[type=checkbox]');
-  const more=make('button','Details',{type:'button',className:'more'});
-  more.setAttribute('aria-expanded','false');more.setAttribute('aria-label','Details for '+name);
+  const more=make('button','',{type:'button',className:'more icon'});
+  more.setAttribute('aria-expanded','false');more.setAttribute('aria-label','Show details for '+name);
   more.onclick=()=>toggle(li,li.querySelector('.panel').hidden);
   li.querySelector('.more').replaceWith(more);
   box.hidden=false;box.onchange=()=>pick(name,box.checked);
  }
- $('starters').hidden=$('answer').hidden=pickers.hidden=false;web.classList.add('live');
+ $('starters').hidden=$('filters').hidden=$('answer').hidden=pickers.hidden=false;web.classList.add('live');
+ for(const b of document.querySelectorAll('[data-paste]'))b.hidden=false;
  const linked=unpack(location.hash);
  await (linked?open(linked):draw());
  drawSaved()

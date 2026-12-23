@@ -1,5 +1,16 @@
 # Ryvex Watch changelog
 
+## Smoother site with an upgrade plan · 23 December 2026
+
+- Paste or open a `requirements.txt`, `pip freeze` output or `pyproject.toml` list on the public site. The browser reads it, says which packages it covers and never uploads it.
+- Added "What to change". It names the first version of each package that has a wheel and stays that way in every later release, says when to wait, and copies the result as a requirements file. Package pages name the same version and copy a pip command.
+- The answer panel compares all four targets, and pressing one switches to it. Added filters, a `/` shortcut for search, and a message with Undo after each change that replaces or removes something.
+- Fixed: the answer panel was taller than a small laptop screen, so it was cut off while the page scrolled. It is now 402 pixels high instead of 590.
+- Fixed: the bar with the answer changed the page's height on phones, so the page jumped. It now floats.
+- Fixed: rows faded between colours as they passed under the pointer. In a browser without graphics acceleration the first draft missed 11 frames per scroll with the fade and none without it.
+- The patrol picture is a 62 KB WebP instead of a 220 KB JPEG.
+- No migration and no change to the workspace, matching, confirmation or permissions.
+
 ## New look and unattended repairs · 23 December 2026
 
 - Redesigned the public site around Kestrel's web, which draws every package and target as one picture. Added a package search, a two-step Python and processor choice, and a dial that fills as packages become ready. The workspace shares the new style. Kestrel is now drawn with jointed legs, a block body and one eye, and its feet stand on the threads.

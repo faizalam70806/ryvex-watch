@@ -1,18 +1,25 @@
+{# Pages other than the front page draw it as a quiet backdrop. #}
+{% set turned = web.threads|selectattr("name", "equalto", lone|default(""))|map(attribute="turn")|first|default(0) %}
+{% if backdrop is defined %}
+<svg class="web backdrop{{' chosen' if lone is defined}}" viewBox="-330 -330 660 660" aria-hidden="true">
+{% else %}
 <svg class="web" id="web" viewBox="-500 -500 1000 1000" role="img" aria-label="Results for {{projects|length}} packages drawn as a spider’s web. The package list below has the same information.">
+{% endif %}
 {% for t, path in web.rings.items() %}
 <path class="ring{{' on' if t == front}}" data-target="{{t}}" d="{{path}}"/>
 {% endfor %}
 {% for thread in web.threads %}
-<g class="thread" data-project="{{thread.name}}" data-turn="{{thread.turn}}">
+<g class="thread{{' mine' if lone is defined and lone == thread.name}}" data-project="{{thread.name}}" data-turn="{{thread.turn}}">
 <line x2="{{thread.end[0]}}" y2="{{thread.end[1]}}"/>
 {% for t, spot in thread.knots.items() %}
 {% set found = projects[thread.name].targets.get(t) %}
 <circle class="knot {{found.shown if found else 'waiting'}}{{' on' if t == front}}" data-target="{{t}}" cx="{{spot[0]}}" cy="{{spot[1]}}" r="8"/>
 {% endfor %}
-<text transform="{{thread.label}}"{{' text-anchor="end"'|safe if thread.left}} dy=".34em">{{thread.name}}</text>
+{% if backdrop is not defined %}<text transform="{{thread.label}}"{{' text-anchor="end"'|safe if thread.left}} dy=".34em">{{thread.name}}</text>{% endif %}
+
 </g>
 {% endfor %}
-<g class="spider" id="spider"><g transform="scale(1.15)">
+<g class="spider"{% if backdrop is defined %} transform="rotate({{turned}})"{% else %} id="spider"{% endif %}><g transform="scale(1.15)">
 <path class="legs" d="M11-22L26-58 53-92M14-9L55-29 102-27M14 8L65 9 92 53M10 22L39 43 53 92M-11-22L-35-51-75-75M-14-9L-62-18-106 0M-14 8L-57 23-92 53M-10 22L-29 55-27 102"/><path class="joints" d="M18-58a8 8 0 1 0 16 0a8 8 0 1 0-16 0M45-92a8 8 0 1 0 16 0a8 8 0 1 0-16 0M47-29a8 8 0 1 0 16 0a8 8 0 1 0-16 0M94-27a8 8 0 1 0 16 0a8 8 0 1 0-16 0M57 9a8 8 0 1 0 16 0a8 8 0 1 0-16 0M84 53a8 8 0 1 0 16 0a8 8 0 1 0-16 0M31 43a8 8 0 1 0 16 0a8 8 0 1 0-16 0M45 92a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-43-51a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-83-75a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-70-18a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-114 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-65 23a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-100 53a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-37 55a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-35 102a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/>
 <rect class="body" x="-16" y="-29" width="32" height="58" rx="5"/><circle class="eye" cy="-14" r="6.5"/>
 </g></g>

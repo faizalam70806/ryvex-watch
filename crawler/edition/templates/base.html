@@ -26,6 +26,7 @@
 <main id="main">{% block main %}{% endblock %}</main>
 <footer class="wide"><p>Last checked <time datetime="{{last|iso}}" data-ago="{{last}}">{{last|words}}</time>. Package facts come from <a href="https://pypi.org/">PyPI</a>. Ryvex is independent of PyPI and Python.</p>
 <p><a href="{{root}}about/#privacy">Privacy</a> <a href="{{repo}}">Source</a> <a href="{{repo}}/issues/new/choose">Report a wrong result</a></p></footer>
+<div id="toast" role="status"></div>
 <script src="{{root}}assets/common.js?v={{version}}"></script>
 {% block scripts %}{% endblock %}
 </body></html>

@@ -14,3 +14,21 @@ for(const el of document.querySelectorAll('[data-ago]')){
 }
 for(const el of document.querySelectorAll('.state[data-checked]'))
  if(Date.now()/1000-Number(el.dataset.checked)>=STALE_AFTER){el.className='state stale';el.textContent='Out of date'}
+
+// One short message at a time, with an optional way back.
+let toastTimer;
+function toast(text,label,run){
+ const box=document.getElementById('toast'),line=document.createElement('span');
+ line.textContent=text;box.replaceChildren(line);
+ if(label){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=label;b.onclick=()=>{hush();run()};box.append(b)
+ }
+ box.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(hush,label?8000:3500)
+}
+function hush(){document.getElementById('toast').classList.remove('on')}
+async function copy(text,said){
+ try{await navigator.clipboard.writeText(text);toast(said);return true}
+ catch{toast('This browser blocked copying.');return false}
+}
+for(const b of document.querySelectorAll('[data-copy]')){b.hidden=false;b.onclick=()=>copy(b.dataset.copy,'Copied: '+b.dataset.copy)}

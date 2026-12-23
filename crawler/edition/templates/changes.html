@@ -2,8 +2,8 @@
 {% block title %}What changed on PyPI for Windows, Ryvex{% endblock %}
 {% block head %}{% for t, label in targets.items() %}<link rel="alternate" type="application/atom+xml" title="{{label}}" href="{{root}}feeds/{{t}}.xml">
 {% endfor %}{% endblock %}
-{% block opening %}<div class="title wide"><h1>What changed</h1>
-<p>A change appears here after two separate checks agree. New wheels need at least 30 minutes between them. Missing wheels need a day, because projects often upload files in stages.</p></div>{% endblock %}
+{% block opening %}{% set backdrop = true %}<div class="title wide">{% include "web.html" %}<div><h1>What changed</h1>
+<p>A change appears here after two separate checks agree. New wheels need at least 30 minutes between them. Missing wheels need a day, because projects often upload files in stages.</p></div></div>{% endblock %}
 {% block main %}
 {% include "history.html" %}
 <h2>Follow every package</h2>

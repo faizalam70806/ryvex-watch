@@ -20,7 +20,13 @@ Private missions, following, reviewed copies, inbox decisions and corrections ne
 
 ## The look
 
-The web on the front page is drawn by `web()` in `edition/site.py` and needs no JavaScript. Yellow is the frame and the visitor's choices. A blue knot always means a wheel exists, and a hollow one means it does not. The 3D patrol uses the same marks, so no answer depends on color alone. `edition/web/card.png` is the picture other sites show for a link. Take it again at 1200 by 630 after changing the front page. `edition/web/patrol.jpg` is the patrol without its controls.
+The web on the front page is drawn by `web()` in `edition/site.py` and needs no JavaScript. Yellow is the frame and the visitor's choices. A blue knot always means a wheel exists, and a hollow one means it does not. The 3D patrol uses the same marks, so no answer depends on color alone. `edition/web/card.png` is the picture other sites show for a link. Take it again at 1200 by 630 after changing the front page. `edition/web/patrol.webp` is the patrol without its controls, with its edges already faded to the page's yellow.
+
+Keep scrolling light, because some visitors browse without graphics acceleration. Do not fade colors on elements that scroll under the pointer, do not change the page's height from a scroll handler, and keep the answer panel shorter than 600 pixels.
+
+## Requirements files and the change list
+
+`readRequirements()` in `edition/web/versions.js` reads a pasted file in the browser. It keeps limits the site understands, reports the rest, and nothing leaves the page. `reach()` finds the first release from which every later one has a wheel. It exists in `versions.js` and in `edition/site.py`, and a test keeps the two equal.
 
 ## Publish a change
 

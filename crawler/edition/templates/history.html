@@ -1,7 +1,7 @@
 {% if changes %}
 <ol class="history">
 {% for c in changes %}
-<li id="{{c.id}}" class="{{c.kind}}"><time datetime="{{c.at|iso}}">{{c.at|words}}</time>
+<li id="{{c.id}}" class="{{c.kind}} {{c.after.status}}"><time datetime="{{c.at|iso}}">{{c.at|words}}</time>
 <div><h3><a href="{{root}}packages/{{c.project}}/#{{c.target}}">{{c|sentence}}</a></h3><p>{{c|difference}}</p>
 {% if c.after.file %}<p><code>{{c.after.file}}</code></p>{% endif %}</div></li>
 {% endfor %}

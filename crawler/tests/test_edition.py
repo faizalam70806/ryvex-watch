@@ -192,6 +192,92 @@ console.log(JSON.stringify(rules.map(r=>{try{const p=parseRule(r);return version
         assert answers == [spec.contains(v) for v in versions], rule
 
 
+def node(script, value):
+    found = subprocess.run(
+        ["node", "-e", script, str(ROOT / "edition/web/versions.js")],
+        input=json.dumps(value),
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    return json.loads(found.stdout)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node.js is not installed")
+def test_browser_and_builder_find_the_same_first_wheel():
+    pick = random.Random(11)
+    tables = [
+        [[f"{9 - i}.0", {"t": [pick.choice(["match", "gap", "withdrawn"]), None]}] for i in range(n)]
+        for n in range(7)
+        for _ in range(40)
+    ]
+    script = """
+const {reach}=require(process.argv[1]);
+console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0,'utf8')).map(t=>reach(t,'t'))));
+"""
+    assert node(script, tables) == [site.reach(t, "t") for t in tables]
+    rows = [["3.0", {"t": ["match"]}], ["2.9", {"t": ["withdrawn"]}], ["2.8", {"t": ["match"]}]]
+    assert site.reach(rows + [["2.7", {"t": ["gap"]}]], "t") == {"from": "2.8", "newest": "3.0"}
+    assert site.reach([["3.0", {"t": ["gap"]}], *rows], "t") == {"from": None, "newest": "3.0"}
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node.js is not installed")
+def test_requirements_files_are_read_in_the_browser():
+    script = """
+const {readRequirements}=require(process.argv[1]);
+const {text,known}=JSON.parse(require('fs').readFileSync(0,'utf8'));
+console.log(JSON.stringify(readRequirements(text,known)));
+"""
+    text = """# numpy==9
+numpy==1.26.4  # pinned
+Scikit_Learn~=1.5.1
+uvicorn[standard]==0.30.*
+pandas>=2,<3; python_version < "3.13"
+orjson==3.10+local
+duckdb==1.0.0 --hash=sha256:ab \\
+    --hash=sha256:cd
+lxml @ file:///private/lxml.whl
+scipy!=1.2
+requests==2.0rc1
+cryptography    42.0.1
+psycopg[binary]>=3.1
+pydantic==2.11
+flask>=3
+-r base.txt
+-e git+https://example.org/secret.git
+https://example.org/other.whl
+just some words
+dependencies = ["matplotlib>=3", "django"]
+"""
+    read = node(script, {"text": text, "known": list(PROJECTS)})
+    assert read["found"] == {
+        "numpy": "==1.26.4",
+        "scikit-learn": ">=1.5.1,<1.6",
+        "uvicorn": ">=0.30,<0.31",
+        "pandas": ">=2,<3",
+        "orjson": "==3.10",
+        "duckdb": "==1.0.0",
+        "lxml": "",
+        "scipy": "",
+        "requests": "",
+        "cryptography": "==42.0.1",
+        "psycopg-binary": ">=3.1",
+        "pydantic-core": "",
+        "matplotlib": ">=3",
+    }
+    assert read["others"] == ["flask", "django"] and read["loose"] == ["scipy", "requests"]
+    assert read["inside"] == [["pydantic", "pydantic-core"]]
+    for rule in read["found"].values():
+        constraint(rule)
+
+
+def test_package_pages_name_the_first_version_that_works(built):
+    text = (built / "packages/numpy/index.html").read_text(encoding="utf-8")
+    assert "Use version <b>1.0</b> or newer. The latest is 2.0." in text
+    assert "data-copy='pip install \"numpy>=1.0\"'" in text
+
+
 @pytest.fixture
 def built(lab, tmp_path):
     lab.step(lab.reply(1, OLD, SOURCE))

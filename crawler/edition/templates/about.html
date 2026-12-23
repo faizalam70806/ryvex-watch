@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}How Ryvex works{% endblock %}
-{% block opening %}<div class="title wide"><h1>How Ryvex works</h1>
-<p>A new Python version is only useful once your packages support it. On Windows that usually means waiting for a wheel, a file pip can install without a compiler. Ryvex watches for those files so you don’t have to keep trying.</p></div>{% endblock %}
+{% block opening %}{% set backdrop = true %}<div class="title wide">{% include "web.html" %}<div><h1>How Ryvex works</h1>
+<p>A new Python version is only useful once your packages support it. On Windows that usually means waiting for a wheel, a file pip can install without a compiler. Ryvex watches for those files so you don’t have to keep trying.</p></div></div>{% endblock %}
 {% block main %}
 <div class="prose">
 <h2>What Kestrel checks</h2>
@@ -15,6 +15,9 @@
 <dt>{{labels.stale}}, {{labels.error|lower}}</dt><dd>There is no recent successful check. Ryvex does not count these packages as ready.</dd>
 </dl>
 <p>A wheel is evidence, not a guarantee. Ryvex does not test the package, your code or other dependencies. Try the upgrade in a separate environment first.</p>
+<h2>How the change list works</h2>
+<p>Ryvex reads every stable release a package has on PyPI. “Move to 2.5.2 or newer” means each release from 2.5.2 onwards has a wheel for your target. If only an older release has one, Ryvex names it. If none does, the advice is to wait.</p>
+<p>A requirements file you paste or open is read by your browser. Limits such as <code>==2.1</code>, <code>&gt;=2,&lt;3</code> and <code>~=2.1</code> are kept. More complex ones are dropped, and Ryvex tells you which.</p>
 <h2>How to get alerts</h2>
 <p>Choose your packages on the <a href="{{root}}">front page</a>, then add a feed to a reader{% if topics %} or subscribe to a target’s page on GitHub, which emails you{% endif %}. A saved list also shows what changed since your last visit in that browser.</p>
 <h2 id="privacy">Privacy</h2>

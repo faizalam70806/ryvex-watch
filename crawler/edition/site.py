@@ -109,6 +109,17 @@ def summarize(state, now):
     }
 
 
+def reach(rows, target):
+    """Find where wheels begin. The browser repeats this in versions.js."""
+    live = [(v, r[target][0]) for v, r in rows if r[target][0] != "withdrawn"]
+    start = None
+    for version, status in live:
+        if status != "match":
+            break
+        start = version
+    return {"from": start, "newest": next((v for v, status in live if status == "match"), None)}
+
+
 def web(projects):
     """Lay the results out as a spider's web: a thread per package and a ring per target.
 
@@ -242,6 +253,7 @@ def build(data, output, now=None):
     )
     env.filters.update(words=words, iso=lambda at: moment(at).isoformat(), sentence=sentence)
     env.filters.update(difference=difference, runtime=lambda t: TARGETS[t].replace(" · ", " on "))
+    env.filters.update(short=lambda t: TARGETS[t].replace("Python ", "").replace(".0 · Windows", ""))
     env.globals.update(
         site=SITE,
         repo=REPO,
@@ -256,6 +268,8 @@ def build(data, output, now=None):
         projects=summary["projects"],
         web=web(summary["projects"]),
         front=FRONT,
+        # The most common computer first, then the newest Python.
+        ordered=sorted(TARGETS, key=lambda t: (t[:5], t[-5:] == "amd64"), reverse=True),
     )
 
     def page(path, template, **values):
@@ -273,7 +287,9 @@ def build(data, output, now=None):
     page("404.html", "missing.html")
     for name in summary["projects"]:
         mine = [c for c in changes if c["project"] == name]
-        page(f"packages/{name}/index.html", "package.html", name=name, changes=mine[:20])
+        rows = read(data / "releases" / f"{name}.json", [])
+        spans = {target: reach(rows, target) for target in TARGETS}
+        page(f"packages/{name}/index.html", "package.html", name=name, changes=mine[:20], spans=spans)
         for target in TARGETS:
             page(
                 f"feeds/{target}/{name}.xml",

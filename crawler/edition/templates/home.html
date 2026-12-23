@@ -9,15 +9,15 @@
 <fieldset><legend>Moving to Python</legend><div class="switch">
 {% for key, name in (("cp315", "3.15"), ("cp314", "3.14")) %}<label><input type="radio" name="python" value="{{key}}"{{" checked" if front.startswith(key)}}><span>{{name}}</span></label>{% endfor %}
 </div></fieldset>
-<fieldset><legend>Windows computer</legend><div class="switch">
+<fieldset><legend>Windows computer <small>(most are x64)</small></legend><div class="switch">
 {% for key, name in (("win_amd64", "x64"), ("win_arm64", "ARM64")) %}<label><input type="radio" name="computer" value="{{key}}"{{" checked" if front.endswith(key)}}><span>{{name}}</span></label>{% endfor %}
 </div></fieldset>
-<p>Most Windows computers are x64.</p>
 </form>
-<p class="go"><a class="main" href="#board">Check my packages</a> <span>Free, no account</span></p>
+<p class="go"><a class="main" href="#board">Pick my packages</a> <button type="button" class="white" data-paste hidden>Paste requirements.txt</button></p>
+<p class="free">Free, no account. Your list stays in your browser.</p>
 </div>
 <figure class="weave">{% include "web.html" %}
-<figcaption>Each thread is a package. <span class="key solid">Wheel available</span> <span class="key">None yet</span> <span class="key dotted">Confirming</span></figcaption></figure>
+<figcaption><span id="read">Each thread is a package.</span> <span class="key solid">Wheel available</span> <span class="key">None yet</span> <span class="key dotted">Confirming</span></figcaption></figure>
 </section>
 {% endblock %}
 {% block main %}
@@ -25,10 +25,12 @@
 
 <div class="board wide" id="board">
 <section aria-labelledby="packages-title">
-<h2 id="packages-title">Which packages do you use?</h2>
-<div class="tools" id="starters" hidden><label class="find"><span class="unseen">Find a package</span><input type="search" id="find" placeholder="Find a package" autocomplete="off" spellcheck="false"></label>
-<span class="starters">{% for name, members in starters.items() %}<button type="button" data-pick="{{members|join(',')}}">{{name}}</button>{% endfor %}
-<button type="button" class="quiet" data-pick="" id="clear" hidden>Clear all</button></span></div>
+<div class="heading"><h2 id="packages-title">Which packages do you use?</h2><button type="button" class="ink" data-paste hidden>Paste requirements.txt</button></div>
+<div class="tools" id="starters" hidden><label class="find"><span class="unseen">Find a package</span><input type="search" id="find" placeholder="Find a package" autocomplete="off" spellcheck="false" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label>
+<span class="starters"><span>Or start with</span> {% for name, members in starters.items() %}<button type="button" data-pick="{{members|join(',')}}">{{name}}</button>{% endfor %}</span></div>
+<div class="filters" id="filters" hidden><div role="group" aria-label="Which packages to show">
+{% for key, name in (("all", "All"), ("match", "With a wheel"), ("gap", "Without"), ("mine", "My list")) %}<button type="button" data-show="{{key}}" aria-pressed="{{'true' if key == 'all' else 'false'}}">{{name}} <b></b></button>
+{% endfor %}</div><button type="button" class="quiet" id="clear" hidden>Clear my list</button></div>
 <ul class="rows" id="rows">
 {% for name, entry in projects.items() %}
 {% set found = entry.targets.get(front) %}
@@ -40,25 +42,47 @@
 {% endfor %}
 </ul>
 <p class="missing" id="missing" hidden>Ryvex doesn’t check that package yet. <a href="{{repo}}/issues/new?template=package-request.yml">Ask for it on GitHub</a>.</p>
+<p class="missing" id="none" hidden></p>
 <noscript><p>This list shows {{targets[front]}}. Turn on JavaScript to choose another target or save a list. Each package’s page shows every target.</p></noscript>
 </section>
 
 <aside class="answer" id="answer" hidden tabindex="-1" aria-labelledby="verdict">
 <div class="result"><div class="dial" id="dial"></div>
 <div aria-live="polite"><h2 id="verdict"></h2><p id="why"></p></div></div>
-<div id="tools"><label>Name this list<input id="name" maxlength="48" placeholder="Data lab upgrade" autocomplete="off"></label>
-<div class="buttons"><button type="button" class="main" id="save">Save in this browser</button><button type="button" id="share">Copy link</button></div>
-<p id="done" role="status"></p></div>
-<div class="alerts"><h3>Hear when this changes</h3>
-<p>{% if topics %}<a id="mail" href="#">Get emails through GitHub</a> with a free account. {% endif %}Or add a feed to your reader:</p>
-<ul id="feeds"></ul></div>
-<p class="limit">A wheel means pip can install the package without compiling it. It does not test your code or the package’s other dependencies.</p>
+<div class="each" id="each" role="group" aria-label="The same list on every target">
+{% for key in ordered %}<button type="button" data-target="{{key}}"><span>{{key|short}}</span><b></b><i></i></button>
+{% endfor %}</div>
+<div id="tools"><a class="main" href="#plan">See what to change</a>
+<div class="save"><label class="unseen" for="name">Name this list</label><input id="name" maxlength="48" placeholder="Name this list" autocomplete="off"><button type="button" id="save">Save</button></div>
+<button type="button" id="share">Copy link</button></div>
 </aside>
 </div>
-<a class="brief" id="brief" href="#answer" hidden><b id="brief-text"></b><span>See answer</span></a>
+
+<div class="next wide">
+<section class="plan" id="plan" hidden aria-labelledby="plan-title">
+<div class="heading"><h2 id="plan-title">What to change</h2><button type="button" class="ink" id="copy-plan">Copy as requirements.txt</button></div>
+<p id="plan-for"></p>
+<ul class="steps" id="steps"></ul>
+</section>
+<section class="alerts" aria-labelledby="alerts-title"><h2 id="alerts-title">Hear when this changes</h2>
+<p>{% if topics %}Get an email through GitHub with a free account, or add a feed to your reader.{% else %}Add a feed to your reader.{% endif %}</p>
+{% if topics.get(front) %}<p><a class="main" id="mail" href="{{repo}}/issues/{{topics[front]}}">Get emails</a></p>{% endif %}
+<ul id="feeds"><li><a href="feeds/{{front}}.xml">All packages</a></li></ul></section>
+<p class="limit">A wheel means pip can install the package without compiling it. Ryvex does not test your code, or whether these versions work together.</p>
+</div>
+
+<dialog id="paster" aria-labelledby="paster-title">
+<h2 id="paster-title">Check a requirements file</h2>
+<p>Paste requirements.txt or the output of <code>pip freeze</code>. Your browser reads it. Nothing is uploaded.</p>
+<textarea id="lines" rows="7" spellcheck="false" autocomplete="off" aria-label="Your requirements" placeholder="numpy==2.3.1&#10;pandas&gt;=2,&lt;3"></textarea>
+<div class="buttons"><label class="file">Open a file<input type="file" id="file" accept=".txt,.in,.toml,text/plain"></label><button type="button" class="quiet" id="sample">Use an example</button></div>
+<div class="heard" id="heard" aria-live="polite"></div>
+<div class="buttons"><button type="button" class="main" id="use" disabled>Check packages</button><button type="button" id="leave">Cancel</button></div>
+</dialog>
+<a class="brief" id="brief" href="#answer"><b id="brief-text"></b><span>See answer</span></a>
 
 <section class="kestrel"><div class="wide">
-<a href="patrol/"><img src="assets/patrol.jpg" width="1800" height="945" loading="lazy" alt="Kestrel, a blue 3D spider with one yellow eye, checking pandas on a web of packages"></a>
+<a href="patrol/"><img src="assets/patrol.webp" width="1440" height="756" loading="lazy" decoding="async" alt="Kestrel, a blue 3D spider with one yellow eye, checking pandas on a web of packages"></a>
 <div><h2>Kestrel does the checking</h2>
 <p>Every three hours this crawler asks PyPI about each package. When something looks new, it waits and checks again before telling you, so a half-finished upload never counts as good news.</p>
 <p><a class="main" href="patrol/">Watch the 3D patrol</a> <a href="about/">How results are decided</a></p></div>

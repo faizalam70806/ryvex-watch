@@ -62,7 +62,7 @@ TREES = {
     "edition": {
         ".css",
         ".html",
-        ".jpg",
+        ".webp",
         ".js",
         ".json",
         ".md",

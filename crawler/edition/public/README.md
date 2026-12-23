@@ -4,7 +4,9 @@
 
 Ryvex checks whether popular Python packages have a wheel for Python 3.15 and 3.14 on Windows x64 and ARM64. A wheel is a file pip can install without a compiler. Pick your packages, see what is missing, and get told when it changes. It is free and needs no account.
 
-[![Kestrel, a wireframe spider, walking a network of package nodes](https://faizalam70806.github.io/ryvex/assets/patrol.jpg)](https://faizalam70806.github.io/ryvex/patrol/)
+[![The front page: a spider's web where each thread is a package and each solid knot is a wheel](https://faizalam70806.github.io/ryvex/assets/card.png)](https://faizalam70806.github.io/ryvex/)
+
+This repository runs the live site and keeps its recorded checks. The full project, with the self-hosted workspace, tests and design notes, is [ryvex-watch](https://github.com/faizalam70806/ryvex-watch).
 
 ## Get alerts
 

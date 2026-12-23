@@ -1,54 +1,84 @@
 # Ryvex Watch
 
-**v0.18-local** · Local beta candidate · Python package monitoring for Windows upgrades
+[![Checks](https://github.com/faizalam70806/ryvex-watch/actions/workflows/checks.yml/badge.svg)](https://github.com/faizalam70806/ryvex-watch/actions/workflows/checks.yml)
 
-Kestrel checks public PyPI file metadata for the packages you need together. Choose a CPython version and a Windows architecture, inspect the evidence for each package, and follow confirmed changes in your inbox. A matching wheel is a reason to try a build. The application never downloads or installs the packages it monitors.
+**A new Python version is out. Will your packages install on Windows yet?** Ryvex answers that before you upgrade. Its crawler, Kestrel, watches PyPI for ready-made files (wheels) that match your Python version and processor, and tells you when one appears or is withdrawn.
 
-![Kestrel in the offline exercise with a simulated rate limit](previews/lab-wait-1280.png)
+### [Open the live site](https://faizalam70806.github.io/ryvex/)
 
-## Use the free public site
+Free, no account.
 
-[Is your Python upgrade ready on Windows?](https://faizalam70806.github.io/ryvex/) needs no account or installation. See [how it is published](crawler/docs/PUBLIC_EDITION.md).
+[![The Ryvex front page. Five chosen packages are highlighted on a spider's web that shows every result](previews/site-home.png)](https://faizalam70806.github.io/ryvex/)
 
-## Explore the community workflow offline
+Each thread is a package and each ring is a Python version and processor. A solid knot means a wheel exists. A hollow one means pip would have to build the package from source, which often fails on Windows.
 
-[Download the interactive replay](previews/Ryvex-Community-Replay.html) and open the saved file in a browser. It shows how a single package check serves a creator and a follower, how an alert is confirmed, and what happens after a human review. Every account and registry response in this walkthrough is synthetic. See the [phone and desktop previews](previews/replay-v0.18.md).
+| Pick your packages and get one answer | The self-hosted workspace |
+| --- | --- |
+| ![A list of packages beside a panel that reads 3 of 5 have wheels](previews/site-board.png) | ![A mission page that reads 3 of 5 matched, with the packages that block the upgrade](previews/workspace-mission.png) |
 
-In the application, open an inbox alert to compare the exact before and after evidence. Use **Unread**, **No decision** or **Corrections** to find the alerts you need. A verified follower can flag a discovery for [operator review](crawler/docs/CORRECTIONS.md).
+The workspace picture uses synthetic data.
 
-## Start locally
+## What is in this repository
 
-Use Python 3.12. From the repository root run the following on Linux or macOS.
+| Part | What it does |
+| --- | --- |
+| **Public site** | A scheduled job checks 24 packages for four Windows targets, records the evidence as JSON, and publishes static pages, feeds and email alerts through GitHub. It has no server or database. |
+| **Workspace** | A FastAPI application for private package lists, version rules, an evidence history, an inbox, shared reviewed copies and corrections. It runs on SQLite for one person or PostgreSQL for several. |
+| **Kestrel patrol** | A Three.js spider that walks the package network and replays recorded checks. [Watch it](https://faizalam70806.github.io/ryvex/patrol/). |
+
+```mermaid
+flowchart LR
+  PyPI["PyPI index"] -->|conditional requests| Fetch["Bounded fetch"]
+  Fetch --> Match["Wheel tags and Python limits"]
+  Match --> Settle["Second check must agree"]
+  Settle --> Site["Public site, feeds and alerts"]
+  Settle --> Store[("SQLite or PostgreSQL")]
+  Store --> Space["Workspace and inbox"]
+```
+
+## Engineering worth a look
+
+- **No false alarms.** Projects upload files in stages, so one look proves little. A new wheel needs two checks at least 30 minutes apart, and a missing one needs a day. Timeouts and old results never count as ready. See [`evaluate.py`](crawler/app/domain/evaluate.py).
+- **One request serves everyone.** People watching the same package share a single check, with leases, back-off and `Retry-After` support. See [`worker.py`](crawler/app/jobs/worker.py).
+- **Separation enforced by the database.** On PostgreSQL the web, worker and operator use different logins, and row policies keep each member's data apart. See [role setup](crawler/docs/POSTGRES.md).
+- **Tested against the real thing.** Every push runs the suite on SQLite, then again on PostgreSQL 16 with a private HTTPS proxy and a real browser. See the [workflow](.github/workflows/checks.yml) and [verification log](crawler/docs/VERIFICATION.md).
+
+## Run the workspace
+
+Use Python 3.12. On Linux or macOS:
 
 ```sh
 cd crawler
 sh start.sh
 ```
 
-On Windows run `crawler\start.cmd`. The launcher sets up a virtual environment. Open [the crawler](http://127.0.0.1:8180/) or [create a four-package mission](http://127.0.0.1:8180/missions/new?project=numpy,pandas,duckdb,pyarrow). Keep the process running for scheduled checks.
+On Windows run `crawler\start.cmd`. Then open [the crawler](http://127.0.0.1:8180/) or [create a four-package mission](http://127.0.0.1:8180/missions/new?project=numpy,pandas,duckdb,pyarrow). Keep the process running for scheduled checks. This starts real requests to PyPI.
 
-## Prepare an invitation-only beta
+To see the workflow without running anything, download the [interactive replay](previews/Ryvex-Community-Replay.html) or [Recovery Lab](previews/Ryvex-Recovery-Lab.html) and open the file in a browser. Both use simulated data.
 
-Start with the [local rehearsal and Google setup guide](crawler/docs/HOSTED.md). You can run the staging checks without a domain or Google credentials. The beta keeps member workspaces separate and lets new members review a data analysis, web API or machine learning watchlist before saving. See the [desktop and phone previews](previews/starter-v0.16.md) with demo data.
+## Run the tests
 
-## Monitor a running worker
+```sh
+cd crawler
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
 
-Open [Crawler status](http://127.0.0.1:8180/status) for the worker heartbeat, last attempts and queue. Select an hour to inspect successful metadata responses, unchanged results and failures. Package details stay local. Linux desktop users can opt into [starting the operator service at login](crawler/docs/OPERATIONS.md#desktop-login).
+The PostgreSQL, proxy and browser checks need extra programs, listed in the [staging guide](crawler/docs/STAGING.md).
 
-## Try the offline exercise
+## Status and limits
 
-Download [Recovery Lab](previews/Ryvex-Recovery-Lab.html) and open the HTML file in your browser. It uses dated sample files and simulated worker responses. After the simulated rate limit, choose **Skip 60 s**, then **Retry 1** and **Inspect gap**.
+The public site is live. The multi-user workspace is a local beta: it has been rehearsed with synthetic members but has never been hosted for real ones. A wheel is evidence, not a guarantee. Ryvex does not install packages or test your code.
 
-## Project guides
+## Guides
 
-- [Resume development](DEVELOPMENT_HANDOFF.md) and [changelog](CHANGELOG.md)
+- [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md) and [changelog](CHANGELOG.md)
+- [Workspace usage](crawler/README.md) and [public site](crawler/docs/PUBLIC_EDITION.md)
+- [Invitation-only setup](crawler/docs/HOSTED.md), [operations](crawler/docs/OPERATIONS.md) and [recovery](crawler/docs/RECOVERY.md)
+- [Resume development](DEVELOPMENT_HANDOFF.md) and [product research](PLANS.md)
 
-- [Usage, architecture and testing](crawler/README.md)
-- [Ask Kestrel and inspect evidence](crawler/docs/QUESTIONS.md)
-- [Google sign-in and restricted host setup](crawler/docs/HOSTED.md)
-- [Private beta setup](crawler/docs/BETA.md) and [staging checks](crawler/docs/STAGING.md)
-- [Backup and recovery](crawler/docs/RECOVERY.md)
-- [Verification log](crawler/docs/VERIFICATION.md) and [local delivery benchmarks](benchmarks/v0.13/README.md)
-- [Product research and roadmap](PLANS.md)
+The two ZIP files at the top level are inputs for the [delivery benchmarks](benchmarks/v0.13/README.md).
 
-The default service is for a trusted local operator. Multi-user staging requires separate configuration. The two source archives at the repository root are reproducible benchmark inputs. The current editable source is in [crawler](crawler/).
+No open-source license has been chosen yet, so the code is public to read. Three.js and the fonts keep their own [licenses](crawler/vendor/NOTICE.txt). Ryvex is independent of PyPI, Python and Microsoft.

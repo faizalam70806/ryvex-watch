@@ -1,6 +1,6 @@
 # Next tasks
 
-The account-free [public edition](../crawler/docs/PUBLIC_EDITION.md) launched on 23 December 2026 at no cost. The owner has no hosting budget, so improve that edition first.
+The account-free [public edition](../crawler/docs/PUBLIC_EDITION.md) launched on 23 December 2026 at no cost. The project runs without paid hosting, so improve that edition first.
 
 ## Public edition
 
@@ -14,7 +14,7 @@ The populated v0.17-rc1 to v0.18-local upgrade, correction, restore and rollback
 
 ## Needs the owner
 
-These apply only to the version with accounts, which needs a paid or donated host. These need an explicit decision. Do not start them from a general request to continue.
+These apply only to the version with accounts, which needs a host. These need an explicit decision. Do not start them from a general request to continue.
 
 1. **Private host.** Choose a dedicated host, hostname and backup destination, with a spending limit. Then follow the [host checklist](../crawler/docs/HOSTED.md) for DNS, TLS renewal, tester restrictions and an off-host recovery drill.
 2. **Google web client.** The owner registers it and enters its secret privately. Then test real consent, cancellation, a returning session, revocation and deletion.

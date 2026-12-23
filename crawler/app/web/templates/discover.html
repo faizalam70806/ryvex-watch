@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}Discover{% endblock %}
 {% block main %}
-<div class="heading"><div><p class="kicker">03 / Pilot directory</p><h1>Discover missions</h1></div>
+<div class="heading"><div><p class="kicker">Pilot directory</p><h1>Discover missions</h1></div>
 {% if signed_in %}<a href="/sharing" class="button">My shared copies ↗</a>{% endif %}</div>
 <form id="search-public" method="get" action="/discover">
 <input aria-label="Title or project" name="q" type="search" value="{{q}}" maxlength="80" placeholder="Search title or package">
@@ -16,7 +16,7 @@
 {% if q or scope or target %}<section class="empty"><h2>No matching copies</h2><p>Only reviewed copies appear in this directory.</p><a href="/discover">Clear filters →</a></section>
 {% else %}<section class="empty with-web"><div><h2>No reviewed missions yet</h2><p>Each shared copy starts with a private package list and a new public title. The pilot operator reviews every submission before it appears here.</p>
 <a class="cta" href="{{'/missions' if signed_in else '/login'}}">{{'Choose a mission to share' if signed_in else 'Sign in to create a mission'}} →</a></div>
-<img src="/static/kestrel.svg" alt=""></section>{% endif %}
+<img src="/static/spider.svg" alt=""></section>{% endif %}
 {% endfor %}
 {% if board and not (target or scope or q) %}
 <section class="recent"><p class="kicker">This month · UTC</p><h2>Most useful curators</h2>

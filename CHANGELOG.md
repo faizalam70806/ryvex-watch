@@ -1,5 +1,16 @@
 # Ryvex Watch changelog
 
+## New look and unattended repairs · 23 December 2026
+
+- Redesigned the public site around Kestrel's web, which draws every package and target as one picture. Added a package search, a two-step Python and processor choice, and a dial that fills as packages become ready. The workspace shares the new style. The Three.js patrol is unchanged.
+- The public site now opens on Windows x64, the most common target. Shared links and saved lists keep their own target.
+- Fixed: one refused request stopped a package for good. It now rests for a day and tries again.
+- Fixed: a new package whose first check failed stopped the whole site from building.
+- Fixed: a run that waited behind another one could not save its records.
+- Fixed: a list saved while another tab was open could be lost, and Remove could delete the wrong list.
+- Added a GitHub workflow that runs the SQLite, PostgreSQL, HTTPS, browser and scale suites on every push.
+- No migration and no change to matching, confirmation or permissions.
+
 ## Public edition · 23 December 2026
 
 - Launched a free [public site](https://faizalam70806.github.io/ryvex/) with no accounts. It checks 24 packages for four Windows targets every three hours, using the application's own matching and confirmation rules.

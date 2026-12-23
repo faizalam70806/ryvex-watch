@@ -1,6 +1,6 @@
 # Public edition
 
-The free public site is live at [faizalam70806.github.io/ryvex](https://faizalam70806.github.io/ryvex/). Its source is the public repository [faizalam70806/ryvex](https://github.com/faizalam70806/ryvex). It has no server, database, accounts or running cost. This repository stays private and holds the source of truth.
+The free public site is live at [faizalam70806.github.io/ryvex](https://faizalam70806.github.io/ryvex/). Its source is the public repository [faizalam70806/ryvex](https://github.com/faizalam70806/ryvex). It has no server, database, accounts or running cost. This repository holds the source of truth.
 
 ## What it does
 
@@ -10,13 +10,17 @@ A GitHub Actions job runs every three hours. It uses `app/sources/pypi.py` and `
 | --- | --- |
 | One bounded check of the catalog | `edition/check.py` |
 | Pages, feeds, sitemap and the Three.js patrol | `edition/site.py`, `edition/templates/`, `src/` |
-| Watch builder, saved watches and share links | `edition/web/home.js`, `edition/web/versions.js` |
+| Package picker, saved lists and share links | `edition/web/home.js`, `edition/web/versions.js` |
 | Alerts posted to locked GitHub issues | `edition/announce.py`, `edition/alerts.json` |
 | Workflow, public README and issue forms | `edition/public/` |
 
-Visitors pick packages, set version rules and save a watch in their own browser. A shared link keeps the package list after the `#`, which browsers do not send to the server. People get alerts from an Atom feed, or by email when they subscribe to one of the four alert issues on GitHub.
+Visitors pick packages, set version rules and save the list in their own browser. A shared link keeps the package list after the `#`, which browsers do not send to the server. People get alerts from an Atom feed, or by email when they subscribe to one of the four alert issues on GitHub.
 
 Private missions, following, reviewed copies, inbox decisions and corrections need accounts. They remain in the self-hosted application and are not part of this edition.
+
+## The look
+
+The web on the front page is drawn by `web()` in `edition/site.py` and needs no JavaScript. Yellow is the frame and the visitor's choices. Blue always means a wheel exists, and a hollow mark means it does not, so no answer depends on color alone. `edition/web/card.png` is the picture other sites show for a link. Take it again at 1200 by 630 after changing the front page.
 
 ## Publish a change
 
@@ -35,10 +39,10 @@ The exporter copies only a fixed list of files and never touches `data`. Set a G
 
 - **Pause:** in the public repository open Actions, choose Patrol, then Disable workflow. The site stays up and marks its results out of date after 12 hours.
 - **Take it down:** open Settings, Pages, then Unpublish site.
-- **A package shows "Check failed":** ordinary failures retry on the next run. After HTTP 401, 403, 404, 410 or 451 Kestrel stops asking until someone reviews it. Set that project's `stopped` to `false` in `data/state.json` to resume.
+- **A package shows "Check failed":** ordinary failures retry on the next run. After HTTP 401, 403, 404, 410 or 451 Kestrel waits a day before it asks once more. To retry sooner, set that project's `retry` to `0` in `data/state.json`.
 - **Add a package:** change `app/domain/catalog.py`, run the full tests, and export. The desktop application shares this list.
 - **A wrong result:** fix the rule, raise `POLICY` in `app/domain/evaluate.py` and export. The next run requests every index again.
 
 ## Limits
 
-GitHub may start scheduled runs late or skip one. Pages show the time of the last successful check, and old results stop counting as ready. Free use depends on GitHub's current terms for public repositories and Pages. Watches saved in a browser are lost if its site data is cleared. Nothing here measures visitors, so adoption is only visible through issues, subscriptions people mention, and stars.
+GitHub may start scheduled runs late or skip one. Pages show the time of the last successful check, and old results stop counting as ready. Free use depends on GitHub's current terms for public repositories and Pages. Lists saved in a browser are lost if its site data is cleared. Nothing here measures visitors, so adoption is only visible through issues, subscriptions people mention, and stars.

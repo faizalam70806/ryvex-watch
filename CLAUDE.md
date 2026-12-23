@@ -20,7 +20,7 @@ python verify_release.py
 ```
 
 - Offline preview: `python -m app.community_replay /tmp/ryvex-example.html` with a new filename. Rebuild legacy demo with `python build.py` only after changes to its sources. Package with `python bundle.py /tmp/ryvex-new.zip`.
-- Public edition: edit it here in `crawler/edition/`, never in the public repository. Follow its [publishing steps](crawler/docs/PUBLIC_EDITION.md). Keep private code, records and email addresses out of the export.
+- Public edition: edit it here in `crawler/edition/`, never in the public repository. Follow its [publishing steps](crawler/docs/PUBLIC_EDITION.md). Keep workspace code, records and email addresses out of the export. Both repositories are public, so never commit secrets, personal data or local paths.
 - Desktop launch: `python -m app` starts real polling and may migrate the selected store. Use only for intended operator use. Never run against existing records for tests. Use the [staging guide](crawler/docs/STAGING.md) and disposable stores.
 - Keep fetching deterministic, catalog-only, bounded and policy compliant. No arbitrary URL fetching, external AI calls or invented activity. Label simulations. Keep secrets outside the checkout. No deployment, paid resources, invitations or outreach without owner approval.
 - Record actual passes, skips, blockers and next action when a milestone changes. Do not claim production readiness from simulations. See [decisions](docs/DECISIONS.md).

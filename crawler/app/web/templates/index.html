@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Missions{% endblock %}
 {% block main %}
 <section class="heading">
-<div><p class="kicker">01 / Workspace</p><h1>{{'Archived missions' if archived else 'My missions'}}</h1></div>
+<div><p class="kicker">Workspace</p><h1>{{'Archived missions' if archived else 'My missions'}}</h1></div>
 <a class="cta" href="/missions/new">＋ New mission</a>
 </section>
 <div class="switch"><a class="{{'current' if not archived}}" href="/missions">Current</a><a class="{{'current' if archived}}" href="/missions?archived=true">Archived</a>{% if rows %}<input type="search" placeholder="Filter by name or package" id="filter" aria-label="Filter by name or package">{% endif %}</div>
@@ -37,11 +37,11 @@
 <div class="actions"><button type="submit" class="cta">Review packages →</button>
 <a href="/discover">Browse shared watches</a></div>
 </form></div>
-<img src="/static/kestrel.svg" alt=""></div>
+<img src="/static/spider.svg" alt=""></div>
 {% else %}
 <div class="empty with-web"><div><h2>Give Kestrel a watchlist.</h2><p>Choose the packages blocking an upgrade. While your worker runs, it keeps checking even after you close this tab.</p>
 <a class="cta" href="/missions/new?project=numpy,pandas,duckdb,pyarrow">Start with four data packages →</a></div>
-<img src="/static/kestrel.svg" alt=""></div>
+<img src="/static/spider.svg" alt=""></div>
 {% endif %}
 {% endif %}
 {% endblock %}

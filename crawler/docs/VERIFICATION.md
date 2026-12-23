@@ -3,6 +3,18 @@
 Tested locally on 20–23 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
 
 
+## New look and unattended repairs · 23 December 2026
+
+The full suites now run on GitHub for every push. See the [workflow](../../.github/workflows/checks.yml).
+
+- [Run 51345913664](https://github.com/faizalam70806/ryvex-watch/actions/runs/51345913664) passed 197 SQLite tests with 36 opt-in skips, 233 tests on PostgreSQL 16 with the private HTTPS proxy and Chrome, and the three scale checks. The spider was redrawn afterwards. The workflow page shows the result for the current commit.
+- About 34,500 malformed requests against a disposable SQLite workspace, with the rate limiter bypassed, caused no server error. Another 14,878 ran with the limiter on.
+- Two faults were reproduced before they were fixed: a refused package that never resumed, and a site build that stopped when a new package failed its first check. Each has a test.
+- The live site was opened at 1366 and 390 pixels wide. Package choice by mouse and by keyboard, shared links, fonts and the patrol worked with no console errors.
+- The first real change arrived: psycopg-binary 3.3.11 settled as ready for both x64 targets. It was ready before and after, so no alert was due and none was sent.
+
+Not yet observed: a run started by the schedule itself, an alert from a real change, email arriving in a mailbox, or any real visitor.
+
 ## Public edition · 23 December 2026
 
 The [public edition](PUBLIC_EDITION.md) ran end to end on GitHub.

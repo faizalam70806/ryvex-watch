@@ -1,5 +1,5 @@
 <section id="ask" aria-label="Ask Kestrel">
-<div class="ask-bar"><h2><img src="/static/spider.svg" width="58" height="42" alt="">Ask Kestrel</h2>
+<div class="ask-bar"><h2><img src="/static/spider.svg" width="48" height="48" alt="">Ask Kestrel</h2>
 <div class="ask-links">
 {% for key, label in questions.items() %}
 <a href="/missions/{{m.id}}?ask={{key}}#ask" {% if reply and reply.question==key %}aria-current="true"{% endif %}>{{label}}</a>

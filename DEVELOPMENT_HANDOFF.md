@@ -32,6 +32,8 @@ With the new scripts included, the release check verified 175 files and passed 1
 
 After the public edition was added, the release check verified 204 files and passed 195 SQLite tests with 36 opt-in skips. That archive has SHA-256 `845cc2b5177fbfe26e0238aecc8cee206e16ae0737c547290ca7e7d1d9eef5d3`. The PostgreSQL, HTTPS and browser staging suite was not repeated, because the application itself did not change.
 
+The public site and the workspace were then given one shared look, and three faults that could stop the unattended checker were fixed. GitHub now runs every suite on each push, so read the [latest run](https://github.com/faizalam70806/ryvex-watch/actions/workflows/checks.yml) for current counts and the archive digest. The [verification log](crawler/docs/VERIFICATION.md) records what was checked by hand.
+
 The release ZIP is built from `crawler/`. Local archives stay out of Git. The [community replay](previews/replay-v0.18.md) in the repository can be reproduced with `python -m app.community_replay` and a new output filename. The browser walkthrough uses simulated data only. The Google secret rotation drill in the notes was last run for v0.17-rc1. No milestone has used a real Google client.
 
 ## Product and boundaries

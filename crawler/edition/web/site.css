@@ -46,7 +46,7 @@ legend{font-weight:700;margin-bottom:.45rem}
 .knot{fill:var(--sun);stroke:var(--ink);stroke-width:2.4;transform-box:fill-box;transform-origin:center;transform:scale(.72)}.knot.match{fill:var(--blue);stroke:var(--blue)}.knot:is(.pending,.waiting,.stale,.error,.unknown){stroke-dasharray:3.5 3}.knot.on{transform:scale(1.9);stroke-width:2}
 .live .thread{cursor:pointer}.live .thread:hover text{text-decoration:underline;text-underline-offset:.2em}
 .web.chosen .thread:not(.mine){opacity:.24}.web.chosen .thread:not(.mine):hover{opacity:.7}.thread.mine text{font-weight:800}.thread.mine line{stroke-width:4;opacity:1}
-.spider .legs{fill:var(--ink);stroke:var(--ink);stroke-width:5;stroke-linejoin:round}.spider .body{fill:var(--ink);stroke:var(--ink);stroke-width:3;stroke-linejoin:round}.spider .facet{fill:var(--blue)}.spider .eye{fill:var(--sun)}
+.spider .legs{fill:none;stroke:var(--blue);stroke-width:9;stroke-linejoin:round}.spider .joints,.spider .body{fill:var(--ink)}.spider .body{stroke:var(--blue);stroke-width:5}.spider .eye{fill:var(--sun)}
 figcaption{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem 1.3rem;font-size:1rem}
 .key:before{content:"";display:inline-block;width:.85em;height:.85em;margin-right:.45em;border:2.5px solid var(--ink);border-radius:50%;vertical-align:-.06em}.key.dotted:before{border-style:dotted}.key.solid:before{background:var(--blue);border-color:var(--blue)}
 

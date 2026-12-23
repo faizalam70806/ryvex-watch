@@ -19,6 +19,6 @@ The owner wanted to see the crawler physically traverse nodes, scan and emit ter
 
 ## Collaboration preferences
 
-Solo student budget, roughly 3–4 hours daily, strongest in Python and SQL with basic JS and Three.js. Prefer small, testable milestones, concrete tradeoffs, minimal paid infrastructure and AI-assisted development without a dependency on AI APIs. Stay on Ryvex, preserve pace across assistants, update the handoff and sync tested work privately when authorized. Prior quota-based push instructions applied to earlier sessions. This transfer authorizes documentation only.
+One maintainer, working mainly in Python and SQL. Prefer small, testable milestones, concrete tradeoffs, minimal paid infrastructure and AI-assisted development without a dependency on AI APIs. Stay on Ryvex, preserve pace across assistants, update the handoff and sync tested work privately when authorized. Prior quota-based push instructions applied to earlier sessions. This transfer authorizes documentation only.
 
 **Evidence limits.** Some earlier assistant turns and raw research sessions are unavailable. The repository, owner messages and dated test records are the continuity sources. No verified interview outcomes, daily active users, revenue, final release date or fixed number of remaining versions can be inferred.

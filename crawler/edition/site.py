@@ -118,7 +118,7 @@ def web(projects):
     """
     rings = dict(
         zip(
-            sorted(TARGETS, key=lambda t: (t[:5], t[-5:] == "amd64")), (124, 186, 248, 310), strict=True
+            sorted(TARGETS, key=lambda t: (t[:5], t[-5:] == "amd64")), (148, 202, 256, 310), strict=True
         )
     )
     step = math.tau / len(projects)

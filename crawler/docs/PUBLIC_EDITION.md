@@ -20,7 +20,7 @@ Private missions, following, reviewed copies, inbox decisions and corrections ne
 
 ## The look
 
-The web on the front page is drawn by `web()` in `edition/site.py` and needs no JavaScript. Yellow is the frame and the visitor's choices. Blue always means a wheel exists, and a hollow mark means it does not, so no answer depends on color alone. `edition/web/card.png` is the picture other sites show for a link. Take it again at 1200 by 630 after changing the front page.
+The web on the front page is drawn by `web()` in `edition/site.py` and needs no JavaScript. Yellow is the frame and the visitor's choices. A blue knot always means a wheel exists, and a hollow one means it does not, so no answer depends on color alone. `edition/web/card.png` is the picture other sites show for a link. Take it again at 1200 by 630 after changing the front page.
 
 ## Publish a change
 

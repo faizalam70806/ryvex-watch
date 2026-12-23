@@ -1,4 +1,6 @@
-# Development status · transfer on 23 December 2026
+# Development status · 23 December 2026
+
+**Latest checkpoint.** The [populated upgrade rehearsal](../crawler/docs/UPGRADE.md) passed on SQLite and on a disconnected Compose stack, from `43a9296` to `6ee1518`. It added scripts, seven tests and documentation. Current counts are 177 SQLite passes with 36 skips, 213 full staging passes and 3 scale passes. See the [verification log](../crawler/docs/VERIFICATION.md). The record below describes the 21 December application baseline.
 
 **Stopped after v0.18-local.** Private `main` and local HEAD both resolved to `6ee1518` before this documentation change. Clean working tree, no pending implementation files. `8b9bef3` added the shared evidence, review and replay work. `6ee1518` recorded its digest and upgrade rehearsal. Previous candidate `43a9296` used schema 008. See [changelog](../CHANGELOG.md).
 
@@ -28,7 +30,7 @@ The original browser test assumed one panel per alert. It was fixed to cover two
 
 ## Boundaries, debt and local state
 
-- New [next task](NEXT_TASKS.md) still pending. The disconnected Docker reboot and rotation evidence belongs to v0.17-rc1. Fresh staging and a SQLite upgrade do not prove an in-place populated Compose upgrade.
+- The in-place Compose upgrade is proven only with synthetic data on Linux amd64, without a TLS edge or live polling. The Google secret rotation evidence still belongs to v0.17-rc1.
 - Google exchange, registry changes and users in these rehearsals were synthetic. Real consent, public ingress, off-host recovery, invitation-only adoption and payment demand remain unverified. Notifications are in-app. No general-purpose crawler builder, second production source or paid tier.
 - Serialized writers bound throughput. A correction covers one listed change and cannot recall downloads or fix other copies. Ordinary withdrawal removes the recipient list. A corrected grouped alert is excluded from metrics as a whole. Retention, broader audit requirements and incident handling need review before expanding.
 - The last desktop check left the real SQLite workspace on 008 and the service inactive. Recheck locally before any operator work. No desktop data, keys, machine settings, private notes, participant records, backups, temporary test tools or generated release ZIPs are required in Git. Rebuild from source. Earlier ignored machine files are not a second code branch.

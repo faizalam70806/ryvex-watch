@@ -15,6 +15,6 @@
 
 ## Pitfalls from prior work
 
-The grouped browser test failed when a private exact-version mission and a second mission both matched. Assert evidence per item, never one panel per notification. Test phone-width header fit, long file names and radio accessible names. Regenerate the saved walkthrough after generator changes and check the staged diff. Rebuild and verify the exact archive after any packaged change. Keep simulation, clean-install, version upgrade and real-world results separate.
+The grouped browser test failed when a private exact-version mission and a second mission both matched. Assert evidence per item, never one panel per notification. Test phone-width header fit, long file names and radio accessible names. Regenerate the saved walkthrough after generator changes and check the staged diff. Rebuild and verify the exact archive after any packaged change. Keep simulation, clean-install, version upgrade and real-world results separate. Both beta releases share one image tag, so an upgrade script must name the exact image when it needs the old build.
 
 [Original research](../PLANS.md) records proposals. [Implementation](ARCHITECTURE.md), [status](DEVELOPMENT_STATUS.md) and owner instructions govern continuation. Do not silently turn interview, email, monetization or hosting proposals into commitments.

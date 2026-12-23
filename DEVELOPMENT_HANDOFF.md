@@ -26,11 +26,11 @@ The integration runner creates and stops a disposable PostgreSQL cluster. Some t
 
 ## Candidate test result
 
-On 21 December 2026 the v0.18 rehearsal verified 170 release files and 72 relative documentation links. All seven original worker tests passed. SQLite passed 170 tests with 36 opt-in skips. The complete PostgreSQL run passed all 206 tests, including isolated HTTPS, simulated Google responses, Chromium and encrypted recovery. The three separate scale checks also passed. In the 1,000-follower scenario, 990 earlier deliveries were marked and 988 new notices reached still-eligible workspaces. See the [verification notes](crawler/docs/VERIFICATION.md).
+On 23 December 2026 the [populated upgrade rehearsal](crawler/docs/UPGRADE.md) passed from v0.17-rc1 to v0.18-local on SQLite and on the real beta Compose stack in a disconnected disposable guest. It covered the correction, runtime roles, container recreation, a guest reboot, an encrypted restore to a second server with a later deletion, and rollback with the old build. Application code is unchanged from `6ee1518`.
 
-The final v0.18-local archive SHA-256 is `0aab779bcba847157f47ddb1830622b732478bd97a8626513465477949debecc` on Python 3.12 Linux. A separate disposable SQLite rehearsal used the v0.17-rc1 ZIP to create a mixed private and shared delivery, save a decision and flag the evidence. After backing up, the new ZIP migrated the copy to 009. A correction and second backup/restore retained the private evidence, read time, decision and ledger. The withdrawn title stayed hidden and prior credentials were absent.
+With the new scripts included, the release check verified 175 files and passed 177 SQLite tests with 36 opt-in skips, plus the seven original worker tests. The full PostgreSQL, HTTPS, Chromium and encrypted recovery run passed all 213 tests. The three separate scale checks passed, again marking 990 earlier deliveries and sending 988 new notices. The archive for this checkpoint has SHA-256 `b46b50c57d2fa0ad4b7b4d1f09d2b49405cc367b6028d54b4300355b7e5da388` on Python 3.12 Linux. The earlier v0.18-local archive from 21 December was `0aab779bcba847157f47ddb1830622b732478bd97a8626513465477949debecc`.
 
-The release ZIP is built from `crawler/`. Local archives stay out of Git. The [community replay](previews/replay-v0.18.md) in the repository can be reproduced with `python -m app.community_replay` and a new output filename. The browser walkthrough uses simulated data only. The disconnected VM reboot and Docker rotation drill in the notes were last run for v0.17-rc1. This milestone did not rerun them or access a real Google client.
+The release ZIP is built from `crawler/`. Local archives stay out of Git. The [community replay](previews/replay-v0.18.md) in the repository can be reproduced with `python -m app.community_replay` and a new output filename. The browser walkthrough uses simulated data only. The Google secret rotation drill in the notes was last run for v0.17-rc1. No milestone has used a real Google client.
 
 ## Product and boundaries
 
@@ -56,7 +56,7 @@ The trusted desktop service uses loopback port 8180 and real local SQLite record
 
 ## Next decisions
 
-1. **Next local task** — rehearse a v0.17-rc1 → v0.18-local upgrade and backup restore on a populated, disconnected Compose volume. Include a mixed private and shared alert, then issue a correction, restore and check the inbox and restricted roles. Preserve the binding key and database credentials. Keep all test accounts synthetic.
+1. **Local upgrade rehearsal is complete.** Repeat it with `python upgrade_lab.py --new HEAD` for each candidate, and on Compose before changing a populated host. Follow [next tasks](docs/NEXT_TASKS.md) for what remains.
 2. When the owner authorizes hosting, use the [host checklist](crawler/docs/HOSTED.md). Verify DNS, TLS renewal, tester access restrictions, a real Google sign-in and return, revocation and a recovery drill on a separate host. Never request secrets in chat.
 3. After explicit participant approval, validate the first small invited cohort before adding more sources. Test a private mission, reviewed publication, follow, notification and decision. Use the [pilot measurement rules](crawler/docs/VALIDATION.md). The offline community replay is practice only. Synthetic runs do not count as adoption.
 

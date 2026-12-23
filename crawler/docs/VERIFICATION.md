@@ -1,6 +1,16 @@
 # Ryvex Watch · Pilot checks
 
-Tested locally on 20–21 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
+Tested locally on 20–23 December 2026 IST. Python 3.12 on Linux. The distributed source has no populated workspaces or credentials. The original installation has one local Data lab mission with four projects on a six-hour schedule.
+
+## v0.18-local populated upgrade · 23 December 2026
+
+- Replayed one synthetic story from v0.17-rc1 (`43a9296`, schema 008) to v0.18-local (`6ee1518`, schema 009) with [the upgrade scripts](UPGRADE.md). No application code changed for this exercise.
+- The Compose run used a disposable Linux amd64 guest with four virtual CPUs, 1,900 MiB RAM, Docker Engine 29.1.3, Compose 2.40.3, PostgreSQL client 16.16 and age 1.1.1. QEMU blocked outbound traffic before any project container started, and only a loopback SSH forward remained. Both images were built from the 30 locked wheels with build networking disabled. Local image IDs were `sha256:e8b73687ec296988b6d7963afb884649db9a90254434eaebf978dfe6b93fe904` for the old release and `sha256:11a24ebe1ddda1fb3ff2612947d7f913c1703e8da50f3dc934883c00a9f29a7a` for the new one. Base images were Python `sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14` and PostgreSQL `sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084`, newer than the v0.12 list.
+- The same database volume reached 009 twice. All 16 compared tables kept identical rows, including the grouped alert, its decision and read time. Beta sessions opened before the upgrade still worked. The preview wrote nothing. Of two simultaneous operators one succeeded, and one eligible follower received one correction. The web and worker logins were refused the ledger, credentials and identities. Recreating the containers and rebooting the guest added no delivery.
+- An encrypted backup of the corrected state was restored to a second PostgreSQL server with separate credentials. Runtime logins could not connect until the review finished. An account deleted after the backup was erased during reconciliation, old sessions were refused, and the redacted inbox and ledger matched the source. The old image refused schema 009 and served its own earlier backup at 008.
+- The SQLite version of the exercise also passed, including deletion of the publisher on the restored copy. Seven new tests cover the scripts and include negative controls for duplicate, unredacted and misdirected deliveries.
+- The first Compose attempt stopped at the rollback step because the script ran the new image where it meant to run the old one. The script was corrected and the full run repeated. No product defect was found.
+- Not covered: Nginx and TLS in front of the upgraded containers, off-host transfer, live polling, real Google consent, production data volume, or another processor architecture. Sessions were issued directly in the lab database, not through a provider sign-in.
 
 ## v0.18-local · 21 December 2026
 

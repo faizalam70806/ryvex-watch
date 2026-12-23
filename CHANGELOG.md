@@ -1,5 +1,11 @@
 # Ryvex Watch changelog
 
+## v0.18-local · Populated upgrade rehearsal · 23 December 2026
+
+- Added [upgrade rehearsal scripts](crawler/docs/UPGRADE.md) that seed the previous release, upgrade it, apply a correction, restore a backup and roll back. One runs on SQLite from Git history. The other runs the beta Compose stack on an empty, offline Docker host.
+- Completed both from v0.17-rc1 to v0.18-local, including a reboot of the disposable guest. No product defect was found and no application code changed. See the [verification log](crawler/docs/VERIFICATION.md) for limits.
+- Added seven tests. The scripts refuse a populated store, an engine with existing containers or volumes, and a host with outbound access.
+
 ## v0.18-local · Shared alert evidence and corrections · 21 December 2026
 
 - Inbox alerts now show the original rule, file, check times and registry serials. Added private links to individual alerts, reversible read status and filtered pagination.

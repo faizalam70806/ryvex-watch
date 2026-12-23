@@ -52,7 +52,7 @@ v0.14 batches confirmed changes and inbox delivery within the existing worker tr
 
 Run `python staging.py check` for the Compose merge and configuration checks without starting containers. Use `python verify_postgres.py --staging` for the full private rehearsal. Add `--browser /absolute/path/to/chromium` with Playwright for a three-profile beta test. Run `python check_host.py "$RYVEX_ORIGIN"` on a running Docker host. See [Staging](docs/STAGING.md) for dependencies and [Recovery](docs/RECOVERY.md) for encrypted backup handling.
 
-For an isolated beta rehearsal, follow [the offline Docker build and loopback HTTPS checks](docs/STAGING.md). Use [the container export procedure](docs/RECOVERY.md) with `backup_container.py` to encrypt a PostgreSQL backup without publishing the database port. The [verification log](docs/VERIFICATION.md) records the tested versions and limits.
+For an isolated beta rehearsal, follow [the offline Docker build and loopback HTTPS checks](docs/STAGING.md). Use [the container export procedure](docs/RECOVERY.md) with `backup_container.py` to encrypt a PostgreSQL backup without publishing the database port. The [verification log](docs/VERIFICATION.md) records the tested versions and limits. Before changing a populated installation, read [the upgrade rehearsal](docs/UPGRADE.md).
 
 On a development machine with PostgreSQL 16 binaries on PATH and development dependencies installed, run `python verify_postgres.py`. Use `--restore` for only the disposable recovery exercise or `--scale` for the simulated scheduling workloads. No cloud services or real sign-in credentials are needed.
 

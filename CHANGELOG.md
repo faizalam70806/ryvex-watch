@@ -5,6 +5,7 @@
 - Launched a free [public site](https://faizalam70806.github.io/ryvex/) with no accounts. It checks 24 packages for four Windows targets every three hours, using the application's own matching and confirmation rules.
 - Visitors can build a watch with version rules, save it in their browser, share it as a link, and see what changed since their last visit. Every package has its own page and feeds.
 - Alerts reach subscribers by email through four locked GitHub issues. The Three.js patrol replays the latest recorded results.
+- On narrow screens a bar keeps the answer visible while choosing packages.
 - Added `crawler/edition/`, an exporter for the [public repository](https://github.com/faizalam70806/ryvex) and 16 synthetic tests. No migration and no change to the application's behavior.
 
 ## v0.18-local · Evidence reach for operators · 23 December 2026

@@ -82,8 +82,15 @@ function verdict(results){
  const why=[];
  if(blocked.length)why.push(list(blocked)+(blocked.length===1?' has':' have')+' no matching wheel.');
  if(unsure.length)why.push('No settled result yet for '+list(unsure)+'.');
- return [ready.length+' of '+names.length+(names.length===1?' has a wheel':' have wheels'),why.join(' ')]
+ return [ready.length+' of '+names.length+(names.length===1||ready.length===1?' has a wheel':' have wheels'),why.join(' ')]
 }
+// On narrow screens the answer sits below the list, so a bar repeats it until it is in view.
+let answerSeen=false;
+new IntersectionObserver(([entry])=>{
+ answerSeen=entry.isIntersecting;
+ $('brief').hidden=!watching.size||answerSeen
+}).observe($('answer'));
+$('brief').onclick=e=>{e.preventDefault();$('answer').scrollIntoView();$('answer').focus({preventScroll:true})};
 let turn=0;
 async function draw(){
  const mine=++turn, where=target(), results=new Map();
@@ -103,7 +110,8 @@ async function draw(){
  }
  const chosen=watching.size?[...watching]:names;
  const [head,why]=verdict(new Map(chosen.map(n=>[n,results.get(n)])));
- $('verdict').textContent=head;
+ $('verdict').textContent=$('brief-text').textContent=head;
+ $('brief').hidden=!watching.size||answerSeen;
  $('why').textContent=why+(watching.size?'':' Tick the packages you use to see your own answer.');
  $('tools').hidden=!watching.size;
  if(topics[where])$('mail').href=repo+'/issues/'+topics[where];

@@ -11,6 +11,7 @@ The [public edition](PUBLIC_EDITION.md) ran end to end on GitHub.
 - The home page, patrol, package page, feeds, sitemap and missing-page response were loaded from the public address. The browser console was empty. The watch builder, version rules, saved watch, visit comparison and a hostile watch name were exercised in a local copy at phone and desktop widths.
 - The real alert code posted one made-up change to a temporary locked issue and posted nothing on an immediate second run. That issue and its branch were deleted.
 - The 16 synthetic tests cover confirmation delays, failures, rate limits, feeds, links, export contents, and 290 version rules compared between the browser code and `packaging`.
+- A sample ARM64 project was built on the live site by clicking, then saved, reopened, switched to x64, shared as a link and removed. A `pip install --dry-run` for all 96 package and target pairs agreed on 94. The other two were a psycopg-binary release from the same hour that was still being confirmed.
 
 Not yet observed: a run started by the schedule itself, an alert from a real PyPI change, email arriving in a subscriber's mailbox, or any real visitor.
 

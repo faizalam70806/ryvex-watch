@@ -33,7 +33,7 @@
 <noscript><p>This list shows {{targets[first]}}. Turn on JavaScript to choose another target or save a watch. Each package’s page lists every target.</p></noscript>
 </section>
 
-<aside class="answer" id="answer" hidden aria-labelledby="verdict">
+<aside class="answer" id="answer" hidden tabindex="-1" aria-labelledby="verdict">
 <div aria-live="polite"><h2 id="verdict"></h2><p id="why"></p></div>
 <div id="tools"><label>Name this watch<input id="name" maxlength="48" placeholder="Data lab upgrade" autocomplete="off"></label>
 <div class="buttons"><button type="button" class="main" id="save">Save in this browser</button><button type="button" id="share">Copy link</button></div>
@@ -44,6 +44,7 @@
 <p class="limit">A wheel means pip can install the package without compiling it. It does not test your code or the package’s other dependencies.</p>
 </aside>
 </div>
+<a class="brief" id="brief" href="#answer" hidden><b id="brief-text"></b><span>See answer</span></a>
 {% endblock %}
 {% block scripts %}<script id="topics" type="application/json">{{ {"repo": repo, "topics": topics}|tojson }}</script>
 <script src="assets/versions.js"></script><script src="assets/home.js"></script>{% endblock %}

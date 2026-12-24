@@ -1,5 +1,9 @@
 # Ryvex Watch changelog
 
+## Honest check times · 25 December 2026
+
+- The public site said Kestrel checks every three hours. GitHub started the first four scheduled runs 5 to 9 hours apart, so the site and its README now say "a few times a day". The schedule itself is unchanged.
+
 ## Smoother site with an upgrade plan · 23 December 2026
 
 - Paste or open a `requirements.txt`, `pip freeze` output or `pyproject.toml` list on the public site. The browser reads it, says which packages it covers and never uploads it.

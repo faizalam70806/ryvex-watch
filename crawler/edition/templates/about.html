@@ -5,7 +5,7 @@
 {% block main %}
 <div class="prose">
 <h2>What Kestrel checks</h2>
-<p>Kestrel is the crawler. Every three hours it asks PyPI’s public index about {{projects|length}} packages and four targets: Python 3.15 and 3.14, each on Windows x64 and ARM64. It compares the file tags and the declared Python limits with your target. It never downloads or runs a package.</p>
+<p>Kestrel is the crawler. A few times a day it asks PyPI’s public index about {{projects|length}} packages and four targets: Python 3.15 and 3.14, each on Windows x64 and ARM64. It compares the file tags and the declared Python limits with your target. It never downloads or runs a package.</p>
 <h2>What a result means</h2>
 <dl>
 <dt>{{labels.match}}</dt><dd>PyPI lists a file whose tags and Python limits fit your target.</dd>

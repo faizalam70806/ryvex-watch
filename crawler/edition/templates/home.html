@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Is your Python upgrade ready on Windows? Ryvex{% endblock %}
-{% block description %}See which of {{projects|length}} popular Python packages have a wheel for Python 3.15 and 3.14 on Windows x64 and ARM64. Checked every three hours. Free, no account.{% endblock %}
+{% block description %}See which of {{projects|length}} popular Python packages have a wheel for Python 3.15 and 3.14 on Windows x64 and ARM64. Checked a few times a day. Free, no account.{% endblock %}
 {% block opening %}
 <section class="opening wide">
 <div class="pitch"><h1>Is your Python upgrade ready on Windows?</h1>
@@ -84,7 +84,7 @@
 <section class="kestrel"><div class="wide">
 <a href="patrol/"><img src="assets/patrol.webp" width="1440" height="756" loading="lazy" decoding="async" alt="Kestrel, a blue 3D spider with one yellow eye, checking pandas on a web of packages"></a>
 <div><h2>Kestrel does the checking</h2>
-<p>Every three hours this crawler asks PyPI about each package. When something looks new, it waits and checks again before telling you, so a half-finished upload never counts as good news.</p>
+<p>A few times a day this crawler asks PyPI about each package. When something looks new, it waits and checks again before telling you, so a half-finished upload never counts as good news.</p>
 <p><a class="main" href="patrol/">Watch the 3D patrol</a> <a href="about/">How results are decided</a></p></div>
 </div></section>
 {% endblock %}

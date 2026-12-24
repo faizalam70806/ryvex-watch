@@ -4,7 +4,7 @@ The free public site is live at [faizalam70806.github.io/ryvex](https://faizalam
 
 ## What it does
 
-A GitHub Actions job runs every three hours. It uses `app/sources/pypi.py` and `app/domain/evaluate.py` from the application, so matching and confirmation are the same. It records results as JSON in the public `data` folder, builds static pages and publishes them to GitHub Pages.
+A GitHub Actions job is set for every three hours, but GitHub starts it late or skips it, so expect a few checks a day. The first four scheduled runs came 5 to 9 hours apart. It uses `app/sources/pypi.py` and `app/domain/evaluate.py` from the application, so matching and confirmation are the same. It records results as JSON in the public `data` folder, builds static pages and publishes them to GitHub Pages.
 
 | Part | File |
 | --- | --- |

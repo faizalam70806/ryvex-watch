@@ -17,7 +17,7 @@ An alert is posted after two separate checks agree.
 
 ## How it works
 
-A scheduled GitHub Actions job asks [PyPI's index API](https://docs.pypi.org/api/index-api/) about a fixed list of packages every three hours, using conditional requests. It compares file tags and declared Python limits with each target, records the result in [`data`](https://github.com/faizalam70806/ryvex/tree/main/data), and publishes a static site. It does not download or run packages.
+A scheduled GitHub Actions job asks [PyPI's index API](https://docs.pypi.org/api/index-api/) about a fixed list of packages a few times a day, using conditional requests. It compares file tags and declared Python limits with each target, records the result in [`data`](https://github.com/faizalam70806/ryvex/tree/main/data), and publishes a static site. It does not download or run packages.
 
 A wheel is evidence, not a guarantee. Ryvex does not test packages, their dependencies or your code.
 
